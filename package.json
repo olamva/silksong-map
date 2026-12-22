@@ -1,0 +1,8 @@
+{
+  "name": "silksong-map",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "extract": "node scripts/extract.mjs"
+  }
+}
