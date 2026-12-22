@@ -1,84 +1,79 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-@theme {
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: dark;
+  scrollbar-color: oklch(1 0 0 / 22%) transparent;
+  --radius: 0.6rem;
+  --background: oklch(0.2 0.025 275);
+  --foreground: oklch(0.94 0.012 85);
+  --card: oklch(0.255 0.028 275);
+  --card-foreground: oklch(0.94 0.012 85);
+  --popover: oklch(0.29 0.03 275);
+  --popover-foreground: oklch(0.94 0.012 85);
+  --primary: oklch(0.55 0.19 20);
+  --primary-foreground: oklch(0.99 0.005 85);
+  --secondary: oklch(0.33 0.032 275);
+  --secondary-foreground: oklch(0.94 0.012 85);
+  --muted: oklch(0.2 0.025 275);
+  --muted-foreground: oklch(0.74 0.02 275);
+  --accent: oklch(0.38 0.034 275);
+  --accent-foreground: oklch(0.97 0.012 85);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.94 0.012 85);
+}
+
+@theme inline {
+  --text-sm: 0.95rem;
   --font-sans: "Alegreya Sans", sans-serif;
   --font-display: "Alegreya SC", serif;
-  --color-ink: oklch(0.2 0.025 275);
-  --color-panel: oklch(0.255 0.028 275);
-  --color-raised: oklch(0.33 0.032 275);
-  --color-silk: oklch(0.94 0.012 85);
-  --color-muted: oklch(0.74 0.02 275);
-  --color-cloak: oklch(0.57 0.19 20);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 @layer base {
-  :root {
-    color-scheme: dark;
+  * {
+    @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-ink font-sans text-base text-silk lining-nums;
-  }
-  :focus-visible {
-    @apply outline-2 outline-offset-2 outline-silk;
+    @apply bg-background font-sans text-base text-foreground lining-nums;
   }
 }
 
 @layer components {
-  .button {
-    @apply inline-flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 whitespace-nowrap select-none;
-    &:hover {
-      background: oklch(0.39 0.034 275);
-    }
-    &[aria-pressed="true"] {
-      @apply bg-silk text-ink;
-    }
-    &[data-primary="true"] {
-      @apply bg-cloak text-white;
-    }
-  }
-  .field {
-    @apply min-h-10 w-full rounded-md bg-ink px-3;
-    &:focus-within {
-      @apply outline-2 outline-silk;
-    }
-  }
-  .check {
-    @apply size-5 cursor-pointer accent-silk;
-  }
-  .row {
-    @apply -mx-2 flex items-center rounded-md;
-    &:hover {
-      @apply bg-raised/60;
-    }
-    &[data-selected="true"] {
-      @apply bg-raised;
-    }
-    &[data-found="true"] .row-name {
-      @apply text-muted line-through;
-    }
-  }
-  .thread {
-    @apply block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-ink;
-    &::-webkit-progress-bar {
-      @apply bg-ink;
-    }
-    &::-webkit-progress-value {
-      @apply rounded-full bg-silk;
-    }
-    &::-moz-progress-bar {
-      @apply rounded-full bg-silk;
-    }
-  }
-
   .marker {
-    @apply absolute size-10 origin-top-left cursor-pointer rounded-full border-2 border-silk/60 bg-ink/90 p-1;
+    @apply absolute size-10 origin-top-left cursor-pointer rounded-full border-2 border-foreground/60 bg-background/90 p-1;
     transform: scale(var(--marker))
       translate(
         calc(-50% + var(--column) * 104%),
         calc(-50% + var(--row) * 104%)
       );
     &:hover {
-      @apply z-10 border-white bg-raised;
+      @apply z-10 border-white bg-accent;
     }
     &[data-boss="true"] {
       @apply border-0 bg-transparent p-0;
@@ -87,20 +82,20 @@
       @apply z-1;
     }
     &[data-found="true"] {
-      @apply border-silk/25;
+      @apply border-foreground/25;
       img {
         @apply opacity-35 grayscale;
       }
     }
     &[data-selected="true"] {
-      @apply z-20 border-white bg-cloak outline-4 outline-white;
+      @apply z-20 border-white bg-primary outline-4 outline-white;
     }
   }
   .marker-check {
-    @apply absolute inset-0 m-auto size-6 text-silk;
+    @apply absolute inset-0 m-auto size-6 text-foreground;
   }
   .area-name {
-    @apply absolute origin-top-left cursor-pointer font-display text-xl whitespace-nowrap text-silk/85;
+    @apply absolute origin-top-left cursor-pointer font-display text-xl whitespace-nowrap text-foreground/85;
     transform: scale(var(--label)) translate(-50%, -50%);
     text-shadow:
       0 0 4px black,
@@ -112,6 +107,6 @@
     }
   }
   .area-count {
-    @apply ml-1.5 font-sans text-sm text-muted;
+    @apply ml-1.5 font-sans text-sm text-muted-foreground;
   }
 }

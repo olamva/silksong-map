@@ -1,5 +1,17 @@
 import { ChevronDown, ChevronUp, Download, Upload } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import type { AreaId } from "./areas.ts";
 import { FilterPanel } from "./components/filter-panel.tsx";
 import { ItemCard } from "./components/item-card.tsx";
@@ -40,6 +52,8 @@ export const App = () => {
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState<string[] | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
 
   const filters = useMemo(() => ({ ...noFilters, ...stored }), [stored]);
   const found = useMemo(() => new Set(foundIds), [foundIds]);
@@ -67,17 +81,16 @@ export const App = () => {
       })),
     [setFilters],
   );
+  const replace = (ids: string[]) => {
+    setFoundIds(ids);
+    setMessage(`${ids.length} found items imported.`);
+  };
   const load = async (file: File | undefined) => {
     if (!file) return;
     try {
       const ids = parseProgress(await file.text(), items);
-      if (
-        foundIds.length &&
-        !confirm("Replace your current progress with this file?")
-      )
-        return;
-      setFoundIds(ids);
-      setMessage(`${ids.length} found items imported.`);
+      if (foundIds.length) setPending(ids);
+      else replace(ids);
     } catch {
       setMessage("Import failed. Select a JSON file that this page exported.");
     }
@@ -107,39 +120,37 @@ export const App = () => {
       </main>
       <aside
         data-open={open}
-        className="group flex min-h-0 shrink-0 flex-col bg-panel pb-[env(safe-area-inset-bottom)] data-[open=true]:h-[72dvh] lg:h-full! lg:w-96 xl:w-[27rem]"
+        className="group flex min-h-0 shrink-0 flex-col bg-card pb-[env(safe-area-inset-bottom)] data-[open=true]:h-[72dvh] lg:h-full! lg:w-96 xl:w-[27rem]"
       >
         <header className="px-4 py-3 lg:pt-4">
           <div className="flex items-end justify-between gap-3">
             <h1 className="font-display text-2xl leading-none">Silksong Map</h1>
             <p className="font-display text-3xl leading-none lining-nums tabular-nums">
               {percent}%
-              <span className="ml-1.5 text-base text-muted">of {total}%</span>
+              <span className="ml-1.5 text-base text-muted-foreground">
+                of {total}%
+              </span>
             </p>
           </div>
-          <progress
-            className="thread mt-2.5"
+          <Progress
+            className="mt-2.5 bg-background *:bg-foreground"
             aria-label="Completion"
-            value={percent}
-            max={total}
+            value={(percent / total) * 100}
           />
           <div className="mt-2.5 flex items-center justify-between gap-2">
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               {counted.filter((item) => found.has(item.id)).length} of{" "}
               {counted.length} items found
             </p>
-            <button
-              className="button lg:hidden"
+            <Button
+              variant="secondary"
+              className="lg:hidden pointer-coarse:h-11"
               aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
               {open ? "Show map" : "List and filters"}
-              {open ? (
-                <ChevronDown size={16} aria-hidden />
-              ) : (
-                <ChevronUp size={16} aria-hidden />
-              )}
-            </button>
+              {open ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
+            </Button>
           </div>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 group-data-[open=false]:max-lg:hidden">
@@ -164,26 +175,27 @@ export const App = () => {
             />
           </div>
           <div className="mt-6 flex items-center gap-1 text-sm">
-            <button className="button" onClick={() => save(foundIds)}>
-              <Download size={14} aria-hidden /> Export
-            </button>
-            <label className="button relative focus-within:outline-2">
-              <Upload size={14} aria-hidden /> Import
-              <input
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={(event) => {
-                  void load(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-              />
-            </label>
+            <Button variant="secondary" onClick={() => save(foundIds)}>
+              <Download aria-hidden /> Export
+            </Button>
+            <Button variant="secondary" onClick={() => picker.current!.click()}>
+              <Upload aria-hidden /> Import
+            </Button>
+            <input
+              ref={picker}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(event) => {
+                void load(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
             <p role="status" className="ml-2">
               {message}
             </p>
           </div>
-          <footer className="mt-4 text-sm text-muted">
+          <footer className="mt-4 text-sm text-muted-foreground">
             <p>
               Your progress stays in this browser. The marker positions come
               from the game files. The percent counts only complete masks and
@@ -221,6 +233,26 @@ export const App = () => {
           </footer>
         </div>
       </aside>
+      <AlertDialog
+        open={pending !== null}
+        onOpenChange={(shown) => !shown && setPending(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace your progress?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The file has {pending?.length} found items. Your current progress
+              has {foundIds.length}. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep current progress</AlertDialogCancel>
+            <AlertDialogAction onClick={() => pending && replace(pending)}>
+              Replace progress
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

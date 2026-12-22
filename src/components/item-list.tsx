@@ -1,3 +1,5 @@
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "cn";
 import { areas } from "../areas.ts";
 import { categories, categoryIds, type Item } from "../items.ts";
 import { GameIcon } from "./game-icon.tsx";
@@ -21,7 +23,7 @@ export const ItemList = ({
 }: ItemListProps) => {
   if (!visible.length)
     return (
-      <p className="py-8 text-center text-muted">
+      <p className="py-8 text-center text-muted-foreground">
         No items match. Clear a filter to see more.
       </p>
     );
@@ -32,10 +34,10 @@ export const ItemList = ({
     const all = counted.filter((item) => item.cat === id);
     return (
       <section key={id}>
-        <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-panel py-2 font-display text-lg">
+        <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-card py-2 font-display text-lg">
           <GameIcon icon={categories[id].icon} className="size-6" />
           {categories[id].name}
-          <span className="ml-auto font-sans text-sm text-muted lining-nums tabular-nums">
+          <span className="ml-auto font-sans text-sm text-muted-foreground lining-nums tabular-nums">
             {all.filter((item) => found.has(item.id)).length} of {all.length}
           </span>
         </h2>
@@ -43,17 +45,17 @@ export const ItemList = ({
           {rows.map((item) => (
             <li
               key={item.id}
-              className="row"
-              data-found={found.has(item.id)}
-              data-selected={selected === item.id}
+              className={cn(
+                "-mx-2 flex items-center rounded-md hover:bg-accent/50",
+                selected === item.id && "bg-accent",
+              )}
             >
               <label className="grid size-10 shrink-0 cursor-pointer place-items-center">
-                <input
-                  type="checkbox"
-                  className="check"
+                <Checkbox
+                  className="size-5"
                   aria-label={`Found: ${item.name}`}
                   checked={found.has(item.id)}
-                  onChange={() => onToggle(item.id)}
+                  onCheckedChange={() => onToggle(item.id)}
                 />
               </label>
               <button
@@ -61,13 +63,18 @@ export const ItemList = ({
                 onClick={() => onSelect(item.id)}
               >
                 <GameIcon icon={item.icon} className="size-7" />
-                <span className="row-name min-w-0 flex-1 truncate">
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate",
+                    found.has(item.id) && "text-muted-foreground line-through",
+                  )}
+                >
                   {item.name}
                 </span>
-                <span className="shrink-0 text-sm text-muted">
+                <span className="shrink-0 text-sm text-muted-foreground">
                   {areas[item.area].name}
                 </span>
-                <span className="w-9 shrink-0 text-right text-sm text-muted">
+                <span className="w-9 shrink-0 text-right text-sm text-muted-foreground">
                   Act {item.act}
                 </span>
               </button>

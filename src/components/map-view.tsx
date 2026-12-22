@@ -2,6 +2,7 @@ import { select } from "d3-selection";
 import { zoom, type ZoomBehavior, zoomTransform } from "d3-zoom";
 import { Check, Maximize, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { type AreaId, areaIds, areas, world } from "../areas.ts";
 import { type Item, items } from "../items.ts";
 import { placeMarkers, tile, visibleTiles } from "../layout.ts";
@@ -231,27 +232,33 @@ export const MapView = ({
         </div>
       </div>
       <div className="absolute top-3 right-3 flex flex-col gap-1">
-        <button
-          className="button size-11 justify-center"
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          className="pointer-coarse:size-11"
           aria-label="Zoom in"
           onClick={() => zoomBy(1.5)}
         >
-          <Plus size={18} />
-        </button>
-        <button
-          className="button size-11 justify-center"
+          <Plus />
+        </Button>
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          className="pointer-coarse:size-11"
           aria-label="Zoom out"
           onClick={() => zoomBy(1 / 1.5)}
         >
-          <Minus size={18} />
-        </button>
-        <button
-          className="button size-11 justify-center"
+          <Minus />
+        </Button>
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          className="pointer-coarse:size-11"
           aria-label="Show the full map"
           onClick={showAll}
         >
-          <Maximize size={18} />
-        </button>
+          <Maximize />
+        </Button>
       </div>
     </div>
   );
