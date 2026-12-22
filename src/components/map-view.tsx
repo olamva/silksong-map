@@ -3,7 +3,7 @@ import { zoom, type ZoomBehavior, zoomTransform } from "d3-zoom";
 import { Check, Maximize, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { type AreaId, areaIds, areas, world } from "../areas.ts";
+import { areaIds, areas, world } from "../areas.ts";
 import { type Item, items } from "../items.ts";
 import { placeMarkers, tile, visibleTiles } from "../layout.ts";
 import { GameIcon } from "./game-icon.tsx";
@@ -33,37 +33,16 @@ const Marker = memo(({ item, found, selected, onSelect }: MarkerProps) => {
       onClick={() => onSelect(item.id)}
     >
       <GameIcon icon={item.icon} className="size-full" />
-      {found && <Check className="marker-check" strokeWidth={4} aria-hidden />}
+      {found && (
+        <Check
+          className="absolute inset-0 m-auto size-6 text-good"
+          strokeWidth={3}
+          aria-hidden
+        />
+      )}
     </button>
   );
 });
-
-interface AreaNameProps {
-  id: AreaId;
-  found: number;
-  total: number;
-  active: boolean;
-  onSelect: (id: AreaId) => void;
-}
-
-const AreaName = memo(
-  ({ id, found, total, active, onSelect }: AreaNameProps) => (
-    <button
-      tabIndex={-1}
-      className="area-name"
-      aria-pressed={active}
-      style={{ left: areas[id].x, top: areas[id].y }}
-      onClick={() => onSelect(id)}
-    >
-      {areas[id].name}
-      {total > 0 && (
-        <span className="area-count">
-          {found}/{total}
-        </span>
-      )}
-    </button>
-  ),
-);
 
 interface MapTileProps {
   column: number;
@@ -86,25 +65,19 @@ const MapTile = ({ column, row }: MapTileProps) => (
 );
 
 interface MapViewProps {
-  counted: Item[];
   visible: Item[];
   found: Set<string>;
   selected: string | null;
   focus: { id: string } | null;
-  area: AreaId | "";
-  onSelectItem: (id: string) => void;
-  onSelectArea: (id: AreaId) => void;
+  onSelect: (id: string) => void;
 }
 
 export const MapView = ({
-  counted,
   visible,
   found,
   selected,
   focus,
-  area,
-  onSelectItem,
-  onSelectArea,
+  onSelect,
 }: MapViewProps) => {
   const pane = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -150,13 +123,13 @@ export const MapView = ({
     const resize = new ResizeObserver(fit);
     resize.observe(element);
     node.call(map);
-    if (element.clientWidth < 900) {
-      node.call(map.scaleTo, 0.45);
-      node.call(map.translateTo, 850, 1250);
-    } else {
-      node.call(map.scaleTo, element.clientWidth / 2620);
-      node.call(map.translateTo, 1290, 930);
-    }
+    const { clientWidth, clientHeight } = element;
+    const landscape = clientWidth > clientHeight;
+    node.call(
+      map.scaleTo,
+      landscape ? clientWidth / 2620 : clientHeight / world.height,
+    );
+    node.call(map.translateTo, clientWidth < 600 ? 850 : 1290, 930);
     return () => {
       resize.disconnect();
       node.on(".zoom", null);
@@ -207,53 +180,49 @@ export const MapView = ({
             (JSON.parse(tiles) as MapTileProps[]).map(({ column, row }) => (
               <MapTile key={`${column}-${row}`} column={column} row={row} />
             ))}
-          {areaIds.map((id) => {
-            const inArea = counted.filter((item) => item.area === id);
-            return (
-              <AreaName
-                key={id}
-                id={id}
-                found={inArea.filter((item) => found.has(item.id)).length}
-                total={inArea.length}
-                active={area === id}
-                onSelect={onSelectArea}
-              />
-            );
-          })}
+          {areaIds.map((id) => (
+            <span
+              key={id}
+              className="area-name"
+              style={{ left: areas[id].x, top: areas[id].y }}
+            >
+              {areas[id].name}
+            </span>
+          ))}
           {visible.map((item) => (
             <Marker
               key={item.id}
               item={item}
               found={found.has(item.id)}
               selected={selected === item.id}
-              onSelect={onSelectItem}
+              onSelect={onSelect}
             />
           ))}
         </div>
       </div>
       <div className="absolute top-3 right-3 flex flex-col gap-1">
         <Button
-          variant="secondary"
+          variant="outline"
           size="icon-lg"
-          className="pointer-coarse:size-11"
+          className="bg-background! pointer-coarse:size-11"
           aria-label="Zoom in"
           onClick={() => zoomBy(1.5)}
         >
           <Plus />
         </Button>
         <Button
-          variant="secondary"
+          variant="outline"
           size="icon-lg"
-          className="pointer-coarse:size-11"
+          className="bg-background! pointer-coarse:size-11"
           aria-label="Zoom out"
           onClick={() => zoomBy(1 / 1.5)}
         >
           <Minus />
         </Button>
         <Button
-          variant="secondary"
+          variant="outline"
           size="icon-lg"
-          className="pointer-coarse:size-11"
+          className="bg-background! pointer-coarse:size-11"
           aria-label="Show the full map"
           onClick={showAll}
         >

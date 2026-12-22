@@ -1,5 +1,5 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "cn";
+import { Checkbox } from "@/components/ui/checkbox";
 import { areas } from "../areas.ts";
 import { categories, categoryIds, type Item } from "../items.ts";
 import { GameIcon } from "./game-icon.tsx";
@@ -23,8 +23,8 @@ export const ItemList = ({
 }: ItemListProps) => {
   if (!visible.length)
     return (
-      <p className="py-8 text-center text-muted-foreground">
-        No items match. Clear a filter to see more.
+      <p className="py-12 text-center text-sm text-muted-foreground">
+        No items
       </p>
     );
 
@@ -34,32 +34,30 @@ export const ItemList = ({
     const all = counted.filter((item) => item.cat === id);
     return (
       <section key={id}>
-        <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-card py-2 font-display text-lg">
-          <GameIcon icon={categories[id].icon} className="size-6" />
+        <h2 className="sticky top-0 z-10 flex justify-between bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium">
           {categories[id].name}
-          <span className="ml-auto font-sans text-sm text-muted-foreground lining-nums tabular-nums">
-            {all.filter((item) => found.has(item.id)).length} of {all.length}
+          <span className="font-normal text-muted-foreground tabular-nums">
+            {all.filter((item) => found.has(item.id)).length}/{all.length}
           </span>
         </h2>
-        <ul className="gap-x-6 md:max-lg:grid md:max-lg:grid-cols-2">
+        <ul className="px-2 md:max-lg:grid md:max-lg:grid-cols-2">
           {rows.map((item) => (
             <li
               key={item.id}
               className={cn(
-                "-mx-2 flex items-center rounded-md hover:bg-accent/50",
+                "flex items-center rounded-md hover:bg-accent",
                 selected === item.id && "bg-accent",
               )}
             >
-              <label className="grid size-10 shrink-0 cursor-pointer place-items-center">
+              <label className="grid h-10 w-9 shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
                 <Checkbox
-                  className="size-5"
                   aria-label={`Found: ${item.name}`}
                   checked={found.has(item.id)}
                   onCheckedChange={() => onToggle(item.id)}
                 />
               </label>
               <button
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1.5 pr-2 text-left"
+                className="flex min-w-0 flex-1 items-center gap-2 self-stretch pr-2 text-left text-sm"
                 onClick={() => onSelect(item.id)}
               >
                 <GameIcon icon={item.icon} className="size-7" />
@@ -71,11 +69,8 @@ export const ItemList = ({
                 >
                   {item.name}
                 </span>
-                <span className="shrink-0 text-sm text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {areas[item.area].name}
-                </span>
-                <span className="w-9 shrink-0 text-right text-sm text-muted-foreground">
-                  Act {item.act}
                 </span>
               </button>
             </li>

@@ -1,12 +1,20 @@
-import { Search } from "lucide-react";
+import { cn } from "cn";
+import { ChevronDown, FunnelX, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -16,13 +24,14 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type AreaId, areaIds, areas } from "../areas.ts";
-import { categories, type Category, categoryIds } from "../items.ts";
 import {
-  type Content,
-  type Filters,
-  noFilters,
-  type Status,
-} from "../progress.ts";
+  categories,
+  type Category,
+  categoryIds,
+  extras,
+  type Item,
+} from "../items.ts";
+import { type Filters, noFilters, type Status } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 const statuses: Record<Status, string> = {
@@ -30,16 +39,23 @@ const statuses: Record<Status, string> = {
   missing: "Missing",
   found: "Found",
 };
-const contents: Record<Content, string> = {
-  all: "All content",
-  base: "Base game only",
-  dlc: "Sea of Sorrow only",
+const groups = {
+  "Adds percent": categoryIds.filter((id) => !extras.includes(id)),
+  Extras: extras,
 };
 const sortedAreas = areaIds.toSorted((a, b) =>
   areas[a].name.localeCompare(areas[b].name),
 );
 
+const categoryLabel = (ids: Category[]) =>
+  ids.length === 1
+    ? categories[ids[0]!].name
+    : ids.length
+      ? `${ids.length} categories`
+      : "All categories";
+
 interface FilterPanelProps {
+  counted: Item[];
   filters: Filters;
   search: string;
   onFilters: (filters: Filters) => void;
@@ -47,6 +63,7 @@ interface FilterPanelProps {
 }
 
 export const FilterPanel = ({
+  counted,
   filters,
   search,
   onFilters,
@@ -54,138 +71,172 @@ export const FilterPanel = ({
 }: FilterPanelProps) => {
   const set = (change: Partial<Filters>) =>
     onFilters({ ...filters, ...change });
+  const { status, acts, area } = filters;
   const changed =
-    search !== "" || JSON.stringify(filters) !== JSON.stringify(noFilters);
+    search !== "" ||
+    status !== "all" ||
+    acts.length + filters.categories.length > 0 ||
+    area !== "";
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid gap-2 px-4 md:max-lg:grid-cols-2">
       <InputGroup className="pointer-coarse:h-11">
         <InputGroupAddon>
           <Search aria-hidden />
         </InputGroupAddon>
         <InputGroupInput
-          type="search"
-          placeholder="Search items, places and hints"
+          type="text"
+          inputMode="search"
+          placeholder="Search"
           aria-label="Search"
           value={search}
           onChange={(event) => onSearch(event.target.value)}
         />
-      </InputGroup>
-      <div className="flex items-center gap-3">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          className="flex-1"
-          aria-label="Status"
-          value={filters.status}
-          onValueChange={(status) =>
-            status && set({ status: status as Status })
-          }
-        >
-          {(Object.keys(statuses) as Status[]).map((status) => (
-            <ToggleGroupItem key={status} value={status} className="flex-1">
-              {statuses[status]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Act</span>
-          <ToggleGroup
-            type="multiple"
-            variant="outline"
-            aria-label="Act"
-            value={filters.acts.map(String)}
-            onValueChange={(acts) => set({ acts: acts.map(Number) })}
-          >
-            {["1", "2", "3"].map((act) => (
-              <ToggleGroupItem key={act} value={act} aria-label={`Act ${act}`}>
-                {act}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      </div>
-      <ToggleGroup
-        type="multiple"
-        variant="outline"
-        size="sm"
-        spacing={1}
-        className="w-full flex-wrap"
-        aria-label="Category"
-        value={filters.categories}
-        onValueChange={(ids) => set({ categories: ids as Category[] })}
-      >
-        {categoryIds.map((id) => (
-          <ToggleGroupItem key={id} value={id} className="px-2">
-            <GameIcon icon={categories[id].icon} />
-            {categories[id].name}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      <div className="grid grid-cols-2 gap-2">
-        <Select
-          value={filters.area || "all"}
-          onValueChange={(area) =>
-            set({ area: area === "all" ? "" : (area as AreaId) })
-          }
-        >
-          <SelectTrigger
-            className="w-full pointer-coarse:h-11!"
-            aria-label="Area"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" className="max-h-80">
-            <SelectItem value="all">All areas</SelectItem>
-            {sortedAreas.map((id) => (
-              <SelectItem key={id} value={id}>
-                {areas[id].name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={filters.content}
-          onValueChange={(content) => set({ content: content as Content })}
-        >
-          <SelectTrigger
-            className="w-full pointer-coarse:h-11!"
-            aria-label="Content"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper">
-            {(Object.keys(contents) as Content[]).map((content) => (
-              <SelectItem key={content} value={content}>
-                {contents[content]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex min-h-9 items-center justify-between gap-2">
-        <Label className="cursor-pointer py-2 font-normal">
-          <Checkbox
-            className="size-5"
-            checked={filters.percentOnly}
-            onCheckedChange={(checked) =>
-              set({ percentOnly: checked === true })
-            }
-          />
-          Only items that add percent
-        </Label>
-        {changed && (
-          <Button
-            variant="secondary"
-            size="sm"
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            size="icon-sm"
+            className={cn("pointer-coarse:size-9", !changed && "invisible")}
+            aria-label="Clear filters"
+            title="Clear filters"
             onClick={() => {
-              onFilters(noFilters);
+              onFilters({
+                ...noFilters,
+                content: filters.content,
+                steel: filters.steel,
+              });
               onSearch("");
             }}
           >
-            Clear filters
-          </Button>
-        )}
+            <FunnelX />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <ToggleGroup
+        variant="outline"
+        spacing={0}
+        className="w-full"
+        aria-label="Status"
+        value={[status]}
+        onValueChange={([next]) => next && set({ status: next as Status })}
+      >
+        {(Object.keys(statuses) as Status[]).map((id) => (
+          <ToggleGroupItem
+            key={id}
+            value={id}
+            className="flex-1 pointer-coarse:h-11"
+          >
+            {statuses[id]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <ToggleGroup
+        multiple
+        variant="outline"
+        spacing={0}
+        className="w-full"
+        aria-label="Act"
+        value={acts.map(String)}
+        onValueChange={(next) => set({ acts: next.map(Number) })}
+      >
+        {["1", "2", "3"].map((act) => (
+          <ToggleGroupItem
+            key={act}
+            value={act}
+            className="flex-1 pointer-coarse:h-11"
+          >
+            Act {act}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <div className="flex gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="outline"
+                className="min-w-0 flex-1 justify-between px-2.5 font-normal pointer-coarse:h-11"
+                aria-label="Category"
+              />
+            }
+          >
+            <span className="truncate">
+              {categoryLabel(filters.categories)}
+            </span>
+            <ChevronDown className="text-muted-foreground" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56">
+            {Object.entries(groups).map(([name, ids]) => (
+              <DropdownMenuGroup key={name}>
+                <DropdownMenuLabel>{name}</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem
+                  className="pointer-coarse:h-10"
+                  checked={ids.every((id) => filters.categories.includes(id))}
+                  onCheckedChange={(checked) =>
+                    set({
+                      categories: [
+                        ...filters.categories.filter((id) => !ids.includes(id)),
+                        ...(checked ? ids : []),
+                      ],
+                    })
+                  }
+                >
+                  <span className="size-5" />
+                  All
+                </DropdownMenuCheckboxItem>
+                {ids.map((id) => (
+                  <DropdownMenuCheckboxItem
+                    key={id}
+                    className="pointer-coarse:h-10"
+                    checked={filters.categories.includes(id)}
+                    onCheckedChange={(checked) =>
+                      set({
+                        categories: checked
+                          ? [...filters.categories, id]
+                          : filters.categories.filter((entry) => entry !== id),
+                      })
+                    }
+                  >
+                    <GameIcon icon={categories[id].icon} />
+                    {categories[id].name}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuGroup>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Select
+          value={area || "all"}
+          onValueChange={(next) =>
+            set({ area: next === "all" ? "" : (next as AreaId) })
+          }
+        >
+          <SelectTrigger
+            className="min-w-0 flex-1 pointer-coarse:h-11!"
+            aria-label="Area"
+          >
+            <SelectValue>
+              <span className="truncate">
+                {area ? areas[area].name : "All areas"}
+              </span>
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent
+            alignItemWithTrigger={false}
+            align="end"
+            className="max-h-80 w-56 p-1"
+          >
+            <SelectItem value="all" className="pointer-coarse:h-10">
+              All areas
+            </SelectItem>
+            {sortedAreas
+              .filter((id) => counted.some((item) => item.area === id))
+              .map((id) => (
+                <SelectItem key={id} value={id} className="pointer-coarse:h-10">
+                  {areas[id].name}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );

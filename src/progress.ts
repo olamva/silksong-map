@@ -10,7 +10,7 @@ export interface Filters {
   acts: number[];
   categories: Category[];
   area: AreaId | "";
-  percentOnly: boolean;
+  steel: boolean;
 }
 
 export const noFilters: Filters = {
@@ -19,11 +19,15 @@ export const noFilters: Filters = {
   acts: [],
   categories: [],
   area: "",
-  percentOnly: false,
+  steel: false,
 };
 
-export const inContent = (item: Item, content: Content) =>
-  content === "all" || (content === "dlc") === !!item.dlc;
+export const inGame = (
+  item: Item,
+  { content, steel }: Pick<Filters, "content" | "steel">,
+) =>
+  (steel || !item.steel) &&
+  (content === "all" || (content === "dlc") === !!item.dlc);
 
 export const matches = (
   item: Item,
@@ -31,13 +35,12 @@ export const matches = (
   found: Set<string>,
   search: string,
 ) =>
-  inContent(item, filters.content) &&
+  inGame(item, filters) &&
   (filters.status === "all" ||
     (filters.status === "found") === found.has(item.id)) &&
   (!filters.acts.length || filters.acts.includes(item.act)) &&
   (!filters.categories.length || filters.categories.includes(item.cat)) &&
   (!filters.area || filters.area === item.area) &&
-  (!filters.percentOnly || item.percent > 0) &&
   `${item.name} ${item.place ?? ""} ${item.area.replaceAll("-", " ")} ${item.hint}`
     .toLowerCase()
     .includes(search.trim().toLowerCase());

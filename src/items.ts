@@ -29,6 +29,9 @@ export interface Item {
   place?: string;
   act: number;
   dlc?: boolean;
+  steel?: boolean;
+  steelName?: string;
+  steelIcon?: string;
   percent: number;
   x: number;
   y: number;
@@ -38,3 +41,11 @@ export interface Item {
 }
 
 export const items = data as Item[];
+
+export const steelItems = items.map((item) => ({
+  ...item,
+  name: item.steelName ?? item.name,
+  icon: item.steelIcon ?? item.icon,
+}));
+
+export const extras: Category[] = ["boss", "flea", "locket", "metal"];

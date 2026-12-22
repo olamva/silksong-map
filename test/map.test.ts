@@ -6,6 +6,7 @@ import { items } from "../src/items.ts";
 import { placeMarkers, visibleTiles } from "../src/layout.ts";
 import {
   gamePercent,
+  inGame,
   matches,
   noFilters,
   parseProgress,
@@ -54,6 +55,17 @@ test("only the tiles in view load", () => {
   assert.equal(
     visibleTiles({ left: -50, top: -50, right: 4000, bottom: 2000 }).length,
     8,
+  );
+});
+
+test("Steel Soul adds only its exclusive items", () => {
+  const ids = (steel: boolean) =>
+    items
+      .filter((item) => inGame(item, { content: "all", steel }))
+      .map((item) => item.id);
+  assert.deepEqual(
+    ids(true).filter((id) => !ids(false).includes(id)),
+    ["boss-summoned-saviour"],
   );
 });
 
