@@ -2,20 +2,19 @@ import type { AreaId } from "./areas.ts";
 import type { Category, Item } from "./items.ts";
 
 export type Status = "all" | "missing" | "found";
-export type Content = "all" | "base" | "dlc";
 
 export interface Filters {
   status: Status;
-  content: Content;
+  dlc: boolean;
   acts: number[];
   categories: Category[];
-  area: AreaId | "";
+  area: AreaId | "sea" | "";
   steel: boolean;
 }
 
 export const noFilters: Filters = {
   status: "all",
-  content: "all",
+  dlc: true,
   acts: [],
   categories: [],
   area: "",
@@ -24,10 +23,8 @@ export const noFilters: Filters = {
 
 export const inGame = (
   item: Item,
-  { content, steel }: Pick<Filters, "content" | "steel">,
-) =>
-  (steel || !item.steel) &&
-  (content === "all" || (content === "dlc") === !!item.dlc);
+  { dlc, steel }: Pick<Filters, "dlc" | "steel">,
+) => (steel || !item.steel) && (dlc || !item.dlc);
 
 export const matches = (
   item: Item,
@@ -40,7 +37,8 @@ export const matches = (
     (filters.status === "found") === found.has(item.id)) &&
   (!filters.acts.length || filters.acts.includes(item.act)) &&
   (!filters.categories.length || filters.categories.includes(item.cat)) &&
-  (!filters.area || filters.area === item.area) &&
+  (!filters.area ||
+    (filters.area === "sea" ? !!item.dlc : filters.area === item.area)) &&
   `${item.name} ${item.place ?? ""} ${item.area.replaceAll("-", " ")} ${item.hint}`
     .toLowerCase()
     .includes(search.trim().toLowerCase());

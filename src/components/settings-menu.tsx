@@ -1,4 +1,4 @@
-import { Download, Info, Settings2, Upload } from "lucide-react";
+import { Download, Settings2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -19,23 +19,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { items } from "../items.ts";
-import { type Content, type Filters, parseProgress } from "../progress.ts";
+import { type Filters, parseProgress } from "../progress.ts";
+import { GameIcon } from "./game-icon.tsx";
 
-const contents: Record<Content, string> = {
-  all: "All content",
-  base: "Base game",
-  dlc: "Sea of Sorrow",
-};
 const credits = {
   "Silksong Checklists": "https://www.silksongchecklists.com",
   "Hollow Knight Wiki": "https://hollowknight.wiki",
@@ -91,8 +83,8 @@ export const SettingsMenu = ({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <Popover>
+        <PopoverTrigger
           render={
             <Button
               variant="ghost"
@@ -103,57 +95,56 @@ export const SettingsMenu = ({
           }
         >
           <Settings2 />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuRadioGroup
-            value={filters.content}
-            onValueChange={(content) =>
-              onFilters({ ...filters, content: content as Content })
-            }
-          >
-            {(Object.keys(contents) as Content[]).map((id) => (
-              <DropdownMenuRadioItem
-                key={id}
-                value={id}
-                className="pointer-coarse:h-10"
-              >
-                {contents[id]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuCheckboxItem
-            className="pointer-coarse:h-10"
-            checked={filters.steel}
-            onCheckedChange={(steel) => onFilters({ ...filters, steel })}
-          >
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72 gap-0 p-2">
+          <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
+            <GameIcon icon="settings-sea-of-sorrow" className="size-7" />
+            Sea of Sorrow
+            <Switch
+              className="ml-auto"
+              checked={filters.dlc}
+              onCheckedChange={(dlc) =>
+                onFilters({ ...filters, dlc, area: "" })
+              }
+            />
+          </label>
+          <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
+            <GameIcon icon="settings-steel-soul" className="size-7" />
             Steel Soul
-          </DropdownMenuCheckboxItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="pointer-coarse:h-10"
-            onClick={() => save(found)}
-          >
-            <Download aria-hidden />
-            Export progress
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="pointer-coarse:h-10"
-            onClick={() => picker.current!.click()}
-          >
-            <Upload aria-hidden />
-            Import progress
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="pointer-coarse:h-10"
+            <Switch
+              className="ml-auto"
+              checked={filters.steel}
+              onCheckedChange={(steel) => onFilters({ ...filters, steel })}
+            />
+          </label>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              className="pointer-coarse:h-11"
+              onClick={() => save(found)}
+            >
+              <Download aria-hidden />
+              Export
+            </Button>
+            <Button
+              variant="outline"
+              className="pointer-coarse:h-11"
+              onClick={() => picker.current!.click()}
+            >
+              <Upload aria-hidden />
+              Import
+            </Button>
+          </div>
+          <Button
+            variant="link"
+            size="sm"
+            className="mx-auto mt-1 font-normal text-muted-foreground"
             onClick={() => setShowCredits(true)}
           >
-            <Info aria-hidden />
             Credits
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </Button>
+        </PopoverContent>
+      </Popover>
       <input
         ref={picker}
         type="file"

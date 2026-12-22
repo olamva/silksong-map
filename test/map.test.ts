@@ -62,7 +62,7 @@ test("only the tiles in view load", () => {
 test("Steel Soul adds only its exclusive items", () => {
   const ids = (steel: boolean) =>
     items
-      .filter((item) => inGame(item, { content: "all", steel }))
+      .filter((item) => inGame(item, { dlc: true, steel }))
       .map((item) => item.id);
   assert.deepEqual(
     ids(true).filter((id) => !ids(false).includes(id)),

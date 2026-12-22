@@ -127,6 +127,7 @@ export const App = () => {
   );
   const details = selectedItem && (
     <ItemDetails
+      key={selectedItem.id}
       item={selectedItem}
       found={found.has(selectedItem.id)}
       onToggle={() => toggle(selectedItem.id)}

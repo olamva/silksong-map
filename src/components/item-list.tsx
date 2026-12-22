@@ -30,15 +30,16 @@ export const ItemList = ({
       </p>
     );
 
-  return groupings[grouping].map(({ name, has }) => {
+  return groupings[grouping].map(({ name, icon, has }) => {
     const rows = visible.filter(has);
     if (!rows.length) return null;
     const all = counted.filter(has);
     return (
       <section key={name}>
-        <h2 className="sticky top-0 z-10 flex justify-between bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium">
+        <h2 className="sticky top-0 z-10 flex items-center gap-1.5 bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium">
+          {icon && <GameIcon icon={icon} className="-my-1 size-7" />}
           {name}
-          <span className="font-normal text-muted-foreground tabular-nums">
+          <span className="ml-auto font-normal text-muted-foreground tabular-nums">
             {all.filter((item) => found.has(item.id)).length}/{all.length}
           </span>
         </h2>

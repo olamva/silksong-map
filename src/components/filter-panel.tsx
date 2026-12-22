@@ -18,12 +18,14 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { type AreaId, areaIds, areas } from "../areas.ts";
+import { areaIds, areas } from "../areas.ts";
 import type { Grouping } from "../groups.ts";
 import {
   categories,
@@ -54,6 +56,9 @@ const categoryLabel = (ids: Category[]) =>
     : ids.length
       ? `${ids.length} categories`
       : "All categories";
+
+const areaLabel = (area: Filters["area"]) =>
+  area === "sea" ? "Sea of Sorrow" : area ? areas[area].name : "All areas";
 
 interface FilterPanelProps {
   counted: Item[];
@@ -107,7 +112,7 @@ export const FilterPanel = ({
               onClick={() => {
                 onFilters({
                   ...noFilters,
-                  content: filters.content,
+                  dlc: filters.dlc,
                   steel: filters.steel,
                 });
                 onSearch("");
@@ -238,7 +243,7 @@ export const FilterPanel = ({
         <Select
           value={area || "all"}
           onValueChange={(next) =>
-            set({ area: next === "all" ? "" : (next as AreaId) })
+            set({ area: next === "all" ? "" : (next as Filters["area"]) })
           }
         >
           <SelectTrigger
@@ -246,9 +251,7 @@ export const FilterPanel = ({
             aria-label="Area"
           >
             <SelectValue>
-              <span className="truncate">
-                {area ? areas[area].name : "All areas"}
-              </span>
+              <span className="truncate">{areaLabel(area)}</span>
             </SelectValue>
           </SelectTrigger>
           <SelectContent
@@ -259,13 +262,34 @@ export const FilterPanel = ({
             <SelectItem value="all" className="pointer-coarse:h-10">
               All areas
             </SelectItem>
-            {sortedAreas
-              .filter((id) => counted.some((item) => item.area === id))
-              .map((id) => (
-                <SelectItem key={id} value={id} className="pointer-coarse:h-10">
-                  {areas[id].name}
-                </SelectItem>
-              ))}
+            {[false, true].map((sea) => {
+              const ids = sortedAreas.filter((id) =>
+                counted.some((item) => item.area === id && !!item.dlc === sea),
+              );
+              return (
+                ids.length > 0 && (
+                  <SelectGroup key={String(sea)}>
+                    <SelectLabel>
+                      {sea ? "Sea of Sorrow" : "Pharloom"}
+                    </SelectLabel>
+                    {sea && (
+                      <SelectItem value="sea" className="pointer-coarse:h-10">
+                        All
+                      </SelectItem>
+                    )}
+                    {ids.map((id) => (
+                      <SelectItem
+                        key={id}
+                        value={id}
+                        className="pointer-coarse:h-10"
+                      >
+                        {areas[id].name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )
+              );
+            })}
           </SelectContent>
         </Select>
       </div>
