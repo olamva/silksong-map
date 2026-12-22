@@ -8,8 +8,8 @@ import "./index.css";
 
 declare module "react" {
   interface CSSProperties {
-    "--hue"?: number;
-    "--category"?: string;
+    "--column"?: number;
+    "--row"?: number;
   }
 }
 

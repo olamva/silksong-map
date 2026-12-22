@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
-import { areas } from "../src/areas.ts";
+import { world } from "../src/areas.ts";
 import { items } from "../src/items.ts";
-import { markerRadius, placeMarkers } from "../src/layout.ts";
+import { placeMarkers, visibleTiles } from "../src/layout.ts";
 import {
   gamePercent,
   matches,
@@ -27,22 +28,33 @@ test("only complete masks and spools add percent", () => {
   );
 });
 
-test("each marker stays in its area and overlaps no other marker", () => {
-  const placed = [...placeMarkers(items)];
-  assert.equal(placed.length, items.length);
-  for (const [index, [id, point]] of placed.entries()) {
-    const [x, y, width, height] =
-      areas[items.find((item) => item.id === id)!.area].box;
-    assert.ok(point.x - markerRadius > x && point.x + markerRadius < x + width);
-    assert.ok(
-      point.y - markerRadius > y && point.y + markerRadius < y + height,
-    );
-    for (const [other, { x: otherX, y: otherY }] of placed.slice(index + 1))
-      assert.ok(
-        Math.hypot(point.x - otherX, point.y - otherY) >= markerRadius * 2,
-        `${id} overlaps ${other}`,
-      );
+test("items at the same spot get separate cells near that spot", () => {
+  const placed = placeMarkers(items);
+  const cells = new Set(
+    [...placed.values()].map((cell) => Object.values(cell).join()),
+  );
+  assert.equal(cells.size, items.length);
+  for (const item of items) {
+    const { x, y } = placed.get(item.id)!;
+    assert.ok(Math.hypot(x - item.x, y - item.y) < 9, item.id);
+    assert.ok(x > 0 && x < world.width && y > 0 && y < world.height, item.id);
   }
+});
+
+test("each item has its icon file", () => {
+  for (const { id, icon } of items)
+    assert.ok(existsSync(`public/icons/${icon}.webp`), id);
+});
+
+test("only the tiles in view load", () => {
+  assert.deepEqual(
+    visibleTiles({ left: 900, top: 100, right: 1700, bottom: 900 }),
+    [{ column: 1, row: 0 }],
+  );
+  assert.equal(
+    visibleTiles({ left: -50, top: -50, right: 4000, bottom: 2000 }).length,
+    8,
+  );
 });
 
 test("filters combine", () => {

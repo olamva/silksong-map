@@ -1,60 +1,14 @@
 import { select } from "d3-selection";
-import { zoom, type ZoomBehavior, zoomIdentity } from "d3-zoom";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { zoom, type ZoomBehavior, zoomTransform } from "d3-zoom";
+import { Check, Maximize, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
-import {
-  type AreaId,
-  areaIds,
-  areas,
-  paths,
-  undersea,
-  world,
-} from "../areas.ts";
-import { categories, type Item, items } from "../items.ts";
-import { center, markerRadius, outline, placeMarkers } from "../layout.ts";
-import { CategoryIcon } from "./category-icon.tsx";
+import { type AreaId, areaIds, areas, world } from "../areas.ts";
+import { type Item, items } from "../items.ts";
+import { placeMarkers, tile, visibleTiles } from "../layout.ts";
+import { GameIcon } from "./game-icon.tsx";
 
-const positions = placeMarkers(items);
-const outlines = Object.fromEntries(areaIds.map((id) => [id, outline(id)]));
-const iconSize = 16;
-
-interface AreaShapeProps {
-  id: AreaId;
-  found: number;
-  total: number;
-  active: boolean;
-  onSelect: (id: AreaId) => void;
-}
-
-const AreaShape = memo(
-  ({ id, found, total, active, onSelect }: AreaShapeProps) => {
-    const { name, box, hue } = areas[id];
-    return (
-      <g
-        className="area"
-        data-active={active}
-        style={{ "--hue": hue }}
-        onClick={() => onSelect(id)}
-      >
-        <path className="area-floor" d={outlines[id]} />
-        <path
-          className="area-thread"
-          d={outlines[id]}
-          pathLength={100}
-          strokeDasharray={`${total ? (found / total) * 100 : 0} 100`}
-        />
-        <text className="area-name" x={box[0] + box[2] / 2} y={box[1] + 27}>
-          {name}
-          {total > 0 && (
-            <tspan className="area-count" dx={8}>
-              {found}/{total}
-            </tspan>
-          )}
-        </text>
-      </g>
-    );
-  },
-);
+const placements = placeMarkers(items);
+const smallestMarker = matchMedia("(pointer: coarse)").matches ? 14 : 8;
 
 interface MarkerProps {
   item: Item;
@@ -64,28 +18,71 @@ interface MarkerProps {
 }
 
 const Marker = memo(({ item, found, selected, onSelect }: MarkerProps) => {
-  const { x, y } = positions.get(item.id)!;
+  const { x, y, column, row } = placements.get(item.id)!;
   return (
-    <g
+    <button
+      tabIndex={-1}
       className="marker"
+      data-boss={item.cat === "boss"}
       data-found={found}
       data-selected={selected}
-      style={{ "--category": categories[item.cat].color }}
-      transform={`translate(${x} ${y})`}
+      aria-label={item.name}
+      title={item.name}
+      style={{ left: x, top: y, "--column": column, "--row": row }}
       onClick={() => onSelect(item.id)}
     >
-      <title>{`${item.name}${found ? " (found)" : ""}`}</title>
-      <circle r={markerRadius} />
-      <CategoryIcon
-        category={item.cat}
-        x={-iconSize / 2}
-        y={-iconSize / 2}
-        width={iconSize}
-        height={iconSize}
-      />
-    </g>
+      <GameIcon icon={item.icon} className="size-full" />
+      {found && <Check className="marker-check" strokeWidth={4} aria-hidden />}
+    </button>
   );
 });
+
+interface AreaNameProps {
+  id: AreaId;
+  found: number;
+  total: number;
+  active: boolean;
+  onSelect: (id: AreaId) => void;
+}
+
+const AreaName = memo(
+  ({ id, found, total, active, onSelect }: AreaNameProps) => (
+    <button
+      tabIndex={-1}
+      className="area-name"
+      aria-pressed={active}
+      style={{ left: areas[id].x, top: areas[id].y }}
+      onClick={() => onSelect(id)}
+    >
+      {areas[id].name}
+      {total > 0 && (
+        <span className="area-count">
+          {found}/{total}
+        </span>
+      )}
+    </button>
+  ),
+);
+
+interface MapTileProps {
+  column: number;
+  row: number;
+}
+
+const MapTile = ({ column, row }: MapTileProps) => (
+  <img
+    src={`/map/${column}-${row}.webp`}
+    alt=""
+    draggable={false}
+    className="absolute max-w-none"
+    style={{
+      left: column * tile.width,
+      top: row * tile.height,
+      width: Math.min(tile.width, world.width - column * tile.width),
+      height: tile.height,
+    }}
+  />
+);
 
 interface MapViewProps {
   counted: Item[];
@@ -108,84 +105,111 @@ export const MapView = ({
   onSelectItem,
   onSelectArea,
 }: MapViewProps) => {
-  const svg = useRef<SVGSVGElement>(null);
-  const behavior = useRef<ZoomBehavior<SVGSVGElement, unknown>>(null);
-  const [transform, setTransform] = useState(zoomIdentity);
-
-  const readableScale = () => {
-    const { width, height } = svg.current!.getBoundingClientRect();
-    return Math.max(
-      1,
-      0.75 / Math.min(width / world.width, height / world.height),
-    );
-  };
+  const pane = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const behavior = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null);
+  const [tiles, setTiles] = useState("");
 
   useEffect(() => {
-    const node = select(svg.current!);
-    const map = zoom<SVGSVGElement, unknown>()
-      .scaleExtent([1, 10])
+    const element = pane.current!;
+    const node = select(element);
+    const map = zoom<HTMLDivElement, unknown>()
       .translateExtent([
-        [-200, -200],
-        [world.width + 200, world.height + 600],
+        [-300, -300],
+        [world.width + 300, world.height + 500],
       ])
-      .on("zoom", (event) => setTransform(event.transform));
+      .on("zoom", ({ transform: { x, y, k } }) => {
+        const { style } = layer.current!;
+        style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+        style.setProperty(
+          "--marker",
+          `${Math.min(40, smallestMarker + k * 34) / 40 / k}`,
+        );
+        style.setProperty("--label", `${Math.min(1.25, 0.6 + k * 0.5) / k}`);
+        const view = {
+          left: -x / k,
+          top: -y / k,
+          right: (element.clientWidth - x) / k,
+          bottom: (element.clientHeight - y) / k,
+        };
+        setTiles(
+          k * devicePixelRatio < 1.1 ? "" : JSON.stringify(visibleTiles(view)),
+        );
+      });
+    const fit = () =>
+      map.scaleExtent([
+        Math.min(
+          element.clientWidth / world.width,
+          element.clientHeight / world.height,
+        ),
+        4,
+      ]);
     behavior.current = map;
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(element);
     node.call(map);
-    if (svg.current!.getBoundingClientRect().width < 700) {
-      node.call(map.scaleTo, readableScale());
-      const start = center("bone-bottom");
-      node.call(map.translateTo, start.x, start.y);
+    if (element.clientWidth < 900) {
+      node.call(map.scaleTo, 0.45);
+      node.call(map.translateTo, 850, 1250);
+    } else {
+      node.call(map.scaleTo, element.clientWidth / 2620);
+      node.call(map.translateTo, 1290, 930);
     }
-    return () => void node.on(".zoom", null);
+    return () => {
+      resize.disconnect();
+      node.on(".zoom", null);
+    };
   }, []);
 
   useEffect(() => {
     if (!focus) return;
-    const node = select(svg.current!);
-    const { x, y } = positions.get(focus.id)!;
-    node.call(behavior.current!.scaleTo, readableScale() * 1.3);
+    const element = pane.current!;
+    const node = select(element);
+    const { x, y } = placements.get(focus.id)!;
+    node.call(
+      behavior.current!.scaleTo,
+      Math.max(0.9, zoomTransform(element).k),
+    );
     node.call(behavior.current!.translateTo, x, y, [
-      world.width / 2,
-      world.height * 0.2,
+      element.clientWidth / 2,
+      element.clientHeight * 0.28,
     ]);
   }, [focus]);
 
   const zoomBy = (factor: number) =>
-    select(svg.current!).call(behavior.current!.scaleBy, factor);
+    select(pane.current!).call(behavior.current!.scaleBy, factor);
+  const showAll = () => {
+    const node = select(pane.current!);
+    node.call(behavior.current!.scaleTo, 0);
+    node.call(behavior.current!.translateTo, world.width / 2, world.height / 2);
+  };
 
   return (
-    <div className="relative h-full overflow-hidden">
-      <svg
-        ref={svg}
-        className="size-full touch-none cursor-grab active:cursor-grabbing"
-        viewBox={`0 0 ${world.width} ${world.height}`}
-        role="img"
-        aria-label="Map of Pharloom. The list contains the same items."
+    <div className="relative h-full overflow-hidden bg-black">
+      <div
+        ref={pane}
+        className="size-full cursor-grab touch-none overflow-hidden active:cursor-grabbing"
       >
-        <g transform={transform.toString()}>
-          {paths.map(([from, to]) => {
-            const a = center(from);
-            const b = center(to);
-            return (
-              <path
-                key={from + to}
-                className="map-path"
-                d={`M${a.x} ${a.y}Q${a.x} ${(a.y + b.y) / 2} ${b.x} ${b.y}`}
-              />
-            );
-          })}
-          <rect className="undersea" {...undersea} rx={28} />
-          <text
-            className="undersea-name"
-            x={undersea.x + 24}
-            y={undersea.y + 28}
-          >
-            Undersea
-          </text>
+        <div
+          ref={layer}
+          className="relative origin-top-left"
+          style={{ width: world.width, height: world.height }}
+        >
+          <img
+            src="/map/base.webp"
+            alt="The map of Pharloom"
+            draggable={false}
+            className="absolute inset-0 size-full max-w-none"
+          />
+          {tiles &&
+            (JSON.parse(tiles) as MapTileProps[]).map(({ column, row }) => (
+              <MapTile key={`${column}-${row}`} column={column} row={row} />
+            ))}
           {areaIds.map((id) => {
             const inArea = counted.filter((item) => item.area === id);
             return (
-              <AreaShape
+              <AreaName
                 key={id}
                 id={id}
                 found={inArea.filter((item) => found.has(item.id)).length}
@@ -204,29 +228,27 @@ export const MapView = ({
               onSelect={onSelectItem}
             />
           ))}
-        </g>
-      </svg>
+        </div>
+      </div>
       <div className="absolute top-3 right-3 flex flex-col gap-1">
         <button
-          className="button size-10 justify-center"
+          className="button size-11 justify-center"
           aria-label="Zoom in"
           onClick={() => zoomBy(1.5)}
         >
           <Plus size={18} />
         </button>
         <button
-          className="button size-10 justify-center"
+          className="button size-11 justify-center"
           aria-label="Zoom out"
           onClick={() => zoomBy(1 / 1.5)}
         >
           <Minus size={18} />
         </button>
         <button
-          className="button size-10 justify-center"
+          className="button size-11 justify-center"
           aria-label="Show the full map"
-          onClick={() =>
-            select(svg.current!).call(behavior.current!.transform, zoomIdentity)
-          }
+          onClick={showAll}
         >
           <Maximize size={18} />
         </button>

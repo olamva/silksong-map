@@ -1,4 +1,4 @@
-import { Download, Upload } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Upload } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import type { AreaId } from "./areas.ts";
 import { FilterPanel } from "./components/filter-panel.tsx";
@@ -39,6 +39,7 @@ export const App = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(false);
 
   const filters = useMemo(() => ({ ...noFilters, ...stored }), [stored]);
   const found = useMemo(() => new Set(foundIds), [foundIds]);
@@ -84,7 +85,7 @@ export const App = () => {
 
   return (
     <div className="flex h-dvh flex-col lg:flex-row-reverse">
-      <main className="relative h-[52dvh] shrink-0 lg:h-full lg:flex-1">
+      <main className="relative min-h-0 min-w-0 flex-1">
         <MapView
           counted={counted}
           visible={visible}
@@ -104,8 +105,11 @@ export const App = () => {
           />
         )}
       </main>
-      <aside className="min-h-0 flex-1 overflow-y-auto bg-panel px-4 pb-6 lg:w-[27rem] lg:flex-none">
-        <header className="py-4">
+      <aside
+        data-open={open}
+        className="group flex min-h-0 shrink-0 flex-col bg-panel pb-[env(safe-area-inset-bottom)] data-[open=true]:h-[72dvh] lg:h-full! lg:w-96 xl:w-[27rem]"
+      >
+        <header className="px-4 py-3 lg:pt-4">
           <div className="flex items-end justify-between gap-3">
             <h1 className="font-display text-2xl leading-none">Silksong Map</h1>
             <p className="font-display text-3xl leading-none lining-nums tabular-nums">
@@ -114,76 +118,108 @@ export const App = () => {
             </p>
           </div>
           <progress
-            className="thread mt-3"
+            className="thread mt-2.5"
             aria-label="Completion"
             value={percent}
             max={total}
           />
-          <div className="mt-3 flex items-center justify-between gap-2 text-sm">
-            <p className="text-muted">
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <p className="text-sm text-muted">
               {counted.filter((item) => found.has(item.id)).length} of{" "}
               {counted.length} items found
             </p>
-            <div className="flex gap-1">
-              <button className="button" onClick={() => save(foundIds)}>
-                <Download size={14} aria-hidden /> Export
-              </button>
-              <label className="button focus-within:outline-2">
-                <Upload size={14} aria-hidden /> Import
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  className="sr-only"
-                  onChange={(event) => {
-                    void load(event.target.files?.[0]);
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-            </div>
+            <button
+              className="button lg:hidden"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? "Show map" : "List and filters"}
+              {open ? (
+                <ChevronDown size={16} aria-hidden />
+              ) : (
+                <ChevronUp size={16} aria-hidden />
+              )}
+            </button>
           </div>
-          <p role="status" className="mt-2 text-sm empty:hidden">
-            {message}
-          </p>
         </header>
-        <FilterPanel
-          filters={filters}
-          search={search}
-          onFilters={setFilters}
-          onSearch={setSearch}
-        />
-        <div className="mt-2">
-          <ItemList
-            counted={counted}
-            visible={visible}
-            found={found}
-            selected={selected}
-            onToggle={toggle}
-            onSelect={(id) => {
-              setSelected(id);
-              setFocus({ id });
-            }}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 group-data-[open=false]:max-lg:hidden">
+          <FilterPanel
+            filters={filters}
+            search={search}
+            onFilters={setFilters}
+            onSearch={setSearch}
           />
+          <div className="mt-2">
+            <ItemList
+              counted={counted}
+              visible={visible}
+              found={found}
+              selected={selected}
+              onToggle={toggle}
+              onSelect={(id) => {
+                setSelected(id);
+                setFocus({ id });
+                setOpen(false);
+              }}
+            />
+          </div>
+          <div className="mt-6 flex items-center gap-1 text-sm">
+            <button className="button" onClick={() => save(foundIds)}>
+              <Download size={14} aria-hidden /> Export
+            </button>
+            <label className="button relative focus-within:outline-2">
+              <Upload size={14} aria-hidden /> Import
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(event) => {
+                  void load(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            <p role="status" className="ml-2">
+              {message}
+            </p>
+          </div>
+          <footer className="mt-4 text-sm text-muted">
+            <p>
+              Your progress stays in this browser. The marker positions come
+              from the game files. The percent counts only complete masks and
+              spools, as in the game.
+            </p>
+            <p className="mt-2">
+              Data from{" "}
+              <a
+                className="underline"
+                href="https://www.silksongchecklists.com"
+              >
+                Silksong Checklists
+              </a>
+              ,{" "}
+              <a className="underline" href="https://hollowknight.wiki">
+                Hollow Knight Wiki
+              </a>
+              , the linked guides,{" "}
+              <a
+                className="underline"
+                href="https://github.com/betorzdev/pharloom-calculator"
+              >
+                Pharloom Calculator
+              </a>{" "}
+              and{" "}
+              <a
+                className="underline"
+                href="https://github.com/mrtinotano/SilksongCompletionMap"
+              >
+                Silksong 107% Map
+              </a>
+              . This is a fan project. The map, icons and names are © Team
+              Cherry.
+            </p>
+          </footer>
         </div>
-        <footer className="mt-6 text-sm text-muted">
-          <p>
-            Your progress stays in this browser. Each marker shows the area and
-            the approximate side, not the exact room. The percent counts only
-            complete masks and spools, as in the game.
-          </p>
-          <p className="mt-2">
-            Data from{" "}
-            <a className="underline" href="https://www.silksongchecklists.com">
-              Silksong Checklists
-            </a>
-            ,{" "}
-            <a className="underline" href="https://hollowknight.wiki">
-              Hollow Knight Wiki
-            </a>{" "}
-            and the linked guides. This is a fan project. Team Cherry owns
-            Hollow Knight: Silksong.
-          </p>
-        </footer>
       </aside>
     </div>
   );

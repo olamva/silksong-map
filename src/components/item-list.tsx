@@ -1,6 +1,6 @@
 import { areas } from "../areas.ts";
 import { categories, categoryIds, type Item } from "../items.ts";
-import { CategoryIcon } from "./category-icon.tsx";
+import { GameIcon } from "./game-icon.tsx";
 
 interface ItemListProps {
   counted: Item[];
@@ -33,18 +33,13 @@ export const ItemList = ({
     return (
       <section key={id}>
         <h2 className="sticky top-0 z-10 flex items-center gap-2 bg-panel py-2 font-display text-lg">
-          <CategoryIcon
-            category={id}
-            size={17}
-            className="category-icon"
-            style={{ "--category": categories[id].color }}
-          />
+          <GameIcon icon={categories[id].icon} className="size-6" />
           {categories[id].name}
           <span className="ml-auto font-sans text-sm text-muted lining-nums tabular-nums">
             {all.filter((item) => found.has(item.id)).length} of {all.length}
           </span>
         </h2>
-        <ul>
+        <ul className="gap-x-6 md:max-lg:grid md:max-lg:grid-cols-2">
           {rows.map((item) => (
             <li
               key={item.id}
@@ -62,9 +57,10 @@ export const ItemList = ({
                 />
               </label>
               <button
-                className="flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 py-2 pr-2 text-left"
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1.5 pr-2 text-left"
                 onClick={() => onSelect(item.id)}
               >
+                <GameIcon icon={item.icon} className="size-7" />
                 <span className="row-name min-w-0 flex-1 truncate">
                   {item.name}
                 </span>

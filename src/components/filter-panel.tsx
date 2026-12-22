@@ -7,7 +7,7 @@ import {
   noFilters,
   type Status,
 } from "../progress.ts";
-import { CategoryIcon } from "./category-icon.tsx";
+import { GameIcon } from "./game-icon.tsx";
 
 const statuses: Record<Status, string> = {
   all: "All",
@@ -95,12 +95,7 @@ export const FilterPanel = ({
             aria-pressed={filters.categories.includes(id)}
             onClick={() => set({ categories: toggle(filters.categories, id) })}
           >
-            <CategoryIcon
-              category={id}
-              size={14}
-              className="category-icon"
-              style={{ "--category": categories[id].color }}
-            />
+            <GameIcon icon={categories[id].icon} />
             {categories[id].name}
           </button>
         ))}
