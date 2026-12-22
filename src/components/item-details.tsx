@@ -1,8 +1,15 @@
 import { BookOpen, Check } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
 import type { Item } from "../items.ts";
 import { GameIcon } from "./game-icon.tsx";
+
+const colors = {
+  red: "bg-red-500/20 text-red-300",
+  blue: "bg-blue-500/20 text-blue-300",
+  yellow: "bg-yellow-500/20 text-yellow-300",
+};
 
 interface ItemDetailsProps {
   item: Item;
@@ -17,17 +24,31 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => (
       <div className="min-w-0">
         <h2 className="text-base font-medium">{item.name}</h2>
         <p className="text-sm text-muted-foreground">
-          {item.color &&
-            `${item.color[0]!.toUpperCase()}${item.color.slice(1)} tool, `}
-          {item.steel && "Steel Soul, "}Act {item.act}, {areas[item.area].name}
+          {areas[item.area].name}
           {item.place && `, ${item.place}`}
         </p>
       </div>
     </div>
     <p className="text-sm">{item.hint}</p>
-    <div className="flex gap-2">
+    <div className="flex items-center gap-1.5">
+      {item.color && (
+        <Badge className={`capitalize ${colors[item.color]}`}>
+          {item.color}
+        </Badge>
+      )}
+      <Badge variant="secondary">Act {item.act}</Badge>
+      {item.steel && <Badge variant="secondary">Steel Soul</Badge>}
       <Button
-        className="h-11 flex-1"
+        variant="outline"
+        className="mr-0.5 ml-auto h-12 px-4"
+        nativeButton={false}
+        render={<a href={item.link} target="_blank" rel="noreferrer" />}
+      >
+        <BookOpen aria-hidden />
+        Guide
+      </Button>
+      <Button
+        className="size-12"
         variant={found ? "secondary" : "default"}
         aria-label="Found"
         aria-pressed={found}
@@ -35,15 +56,6 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => (
         onClick={onToggle}
       >
         <Check className={found ? "size-6 text-good" : "size-6"} />
-      </Button>
-      <Button
-        variant="outline"
-        className="h-11"
-        nativeButton={false}
-        render={<a href={item.link} target="_blank" rel="noreferrer" />}
-      >
-        <BookOpen aria-hidden />
-        Guide
       </Button>
     </div>
   </div>
