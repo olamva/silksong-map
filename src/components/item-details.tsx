@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { BookOpen, Check, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +40,7 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => {
         </div>
       </div>
       {showHint && <p className="text-sm">{item.hint}</p>}
-      <div className="flex gap-2">
+      <div className="flex items-end gap-2">
         <Button
           variant="outline"
           size="lg"
@@ -61,15 +62,14 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => {
           Guide
         </Button>
         <Button
-          size="icon-lg"
-          className="relative ml-auto after:absolute after:-inset-1"
+          className={cn("ml-auto size-16 rounded-xl", !showHint && "-mt-7")}
           variant={found ? "secondary" : "default"}
           aria-label="Found"
           aria-pressed={found}
           title={found ? "Mark as missing" : "Mark as found"}
           onClick={onToggle}
         >
-          <Check className={found ? "text-good" : ""} />
+          <Check className={found ? "size-8 text-good" : "size-8"} />
         </Button>
       </div>
     </div>
