@@ -28,6 +28,7 @@ export interface Item {
   area: AreaId;
   place?: string;
   act: number;
+  color?: "red" | "blue" | "yellow";
   dlc?: boolean;
   steel?: boolean;
   steelName?: string;

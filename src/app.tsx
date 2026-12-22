@@ -10,6 +10,7 @@ import { ItemDetails } from "./components/item-details.tsx";
 import { ItemList } from "./components/item-list.tsx";
 import { MapView } from "./components/map-view.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
+import type { Grouping } from "./groups.ts";
 import { items, steelItems } from "./items.ts";
 import {
   type Filters,
@@ -27,6 +28,10 @@ export const App = () => {
   const [stored, setFilters] = useStored<Filters>(
     "silksong-filters",
     noFilters,
+  );
+  const [grouping, setGrouping] = useStored<Grouping>(
+    "silksong-grouping",
+    "area",
   );
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -98,11 +103,14 @@ export const App = () => {
         counted={counted}
         filters={filters}
         search={search}
+        grouping={grouping}
+        onGrouping={setGrouping}
         onFilters={setFilters}
         onSearch={setSearch}
       />
       <ScrollArea className="mt-2 min-h-0 flex-1">
         <ItemList
+          grouping={grouping}
           counted={counted}
           visible={visible}
           found={found}

@@ -17,6 +17,8 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => (
       <div className="min-w-0">
         <h2 className="text-base font-medium">{item.name}</h2>
         <p className="text-sm text-muted-foreground">
+          {item.color &&
+            `${item.color[0]!.toUpperCase()}${item.color.slice(1)} tool, `}
           {item.steel && "Steel Soul, "}Act {item.act}, {areas[item.area].name}
           {item.place && `, ${item.place}`}
         </p>

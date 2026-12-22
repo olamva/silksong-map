@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { world } from "../src/areas.ts";
+import { groupings } from "../src/groups.ts";
 import { items } from "../src/items.ts";
 import { placeMarkers, visibleTiles } from "../src/layout.ts";
 import {
@@ -67,6 +68,12 @@ test("Steel Soul adds only its exclusive items", () => {
     ids(true).filter((id) => !ids(false).includes(id)),
     ["boss-summoned-saviour"],
   );
+});
+
+test("each grouping shows each item once", () => {
+  for (const groups of Object.values(groupings))
+    for (const item of items)
+      assert.equal(groups.filter(({ has }) => has(item)).length, 1, item.id);
 });
 
 test("filters combine", () => {

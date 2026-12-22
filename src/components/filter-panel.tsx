@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChevronDown, FunnelX, Search } from "lucide-react";
+import { ChevronDown, FunnelX, MapPin, Search, Shapes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type AreaId, areaIds, areas } from "../areas.ts";
+import type { Grouping } from "../groups.ts";
 import {
   categories,
   type Category,
@@ -58,6 +59,8 @@ interface FilterPanelProps {
   counted: Item[];
   filters: Filters;
   search: string;
+  grouping: Grouping;
+  onGrouping: (grouping: Grouping) => void;
   onFilters: (filters: Filters) => void;
   onSearch: (search: string) => void;
 }
@@ -66,6 +69,8 @@ export const FilterPanel = ({
   counted,
   filters,
   search,
+  grouping,
+  onGrouping,
   onFilters,
   onSearch,
 }: FilterPanelProps) => {
@@ -80,37 +85,63 @@ export const FilterPanel = ({
 
   return (
     <div className="grid gap-2 px-4 md:max-lg:grid-cols-2">
-      <InputGroup className="pointer-coarse:h-11">
-        <InputGroupAddon>
-          <Search aria-hidden />
-        </InputGroupAddon>
-        <InputGroupInput
-          type="text"
-          inputMode="search"
-          placeholder="Search"
-          aria-label="Search"
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-        />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            size="icon-sm"
-            className={cn("pointer-coarse:size-9", !changed && "invisible")}
-            aria-label="Clear filters"
-            title="Clear filters"
-            onClick={() => {
-              onFilters({
-                ...noFilters,
-                content: filters.content,
-                steel: filters.steel,
-              });
-              onSearch("");
-            }}
+      <div className="flex gap-2">
+        <InputGroup className="pointer-coarse:h-11">
+          <InputGroupAddon>
+            <Search aria-hidden />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="text"
+            inputMode="search"
+            placeholder="Search"
+            aria-label="Search"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+          />
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-sm"
+              className={cn("pointer-coarse:size-9", !changed && "invisible")}
+              aria-label="Clear filters"
+              title="Clear filters"
+              onClick={() => {
+                onFilters({
+                  ...noFilters,
+                  content: filters.content,
+                  steel: filters.steel,
+                });
+                onSearch("");
+              }}
+            >
+              <FunnelX />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+        <ToggleGroup
+          variant="outline"
+          spacing={0}
+          aria-label="Group by"
+          value={[grouping]}
+          onValueChange={([next]) => next && onGrouping(next as Grouping)}
+        >
+          <ToggleGroupItem
+            value="area"
+            className="pointer-coarse:size-11"
+            aria-label="Group by area"
+            title="Group by area"
           >
-            <FunnelX />
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
+            <MapPin />
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="type"
+            className="pointer-coarse:size-11"
+            aria-label="Group by type"
+            title="Group by type"
+          >
+            <Shapes />
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
       <ToggleGroup
         variant="outline"
         spacing={0}

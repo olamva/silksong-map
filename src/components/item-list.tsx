@@ -1,10 +1,11 @@
 import { cn } from "cn";
 import { Checkbox } from "@/components/ui/checkbox";
-import { areas } from "../areas.ts";
-import { categories, categoryIds, type Item } from "../items.ts";
+import { type Grouping, groupings } from "../groups.ts";
+import type { Item } from "../items.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 interface ItemListProps {
+  grouping: Grouping;
   counted: Item[];
   visible: Item[];
   found: Set<string>;
@@ -14,6 +15,7 @@ interface ItemListProps {
 }
 
 export const ItemList = ({
+  grouping,
   counted,
   visible,
   found,
@@ -28,14 +30,14 @@ export const ItemList = ({
       </p>
     );
 
-  return categoryIds.map((id) => {
-    const rows = visible.filter((item) => item.cat === id);
+  return groupings[grouping].map(({ name, has }) => {
+    const rows = visible.filter(has);
     if (!rows.length) return null;
-    const all = counted.filter((item) => item.cat === id);
+    const all = counted.filter(has);
     return (
-      <section key={id}>
+      <section key={name}>
         <h2 className="sticky top-0 z-10 flex justify-between bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium">
-          {categories[id].name}
+          {name}
           <span className="font-normal text-muted-foreground tabular-nums">
             {all.filter((item) => found.has(item.id)).length}/{all.length}
           </span>
@@ -68,9 +70,6 @@ export const ItemList = ({
                   )}
                 >
                   {item.name}
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {areas[item.area].name}
                 </span>
               </button>
             </li>
