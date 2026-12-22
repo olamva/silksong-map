@@ -27,17 +27,18 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => (
     <p className="text-sm">{item.hint}</p>
     <div className="flex gap-2">
       <Button
-        className="flex-1 pointer-coarse:h-11"
+        className="h-11 flex-1"
         variant={found ? "secondary" : "default"}
+        aria-label="Found"
         aria-pressed={found}
+        title={found ? "Mark as missing" : "Mark as found"}
         onClick={onToggle}
       >
-        {found && <Check className="text-good" aria-hidden />}
-        {found ? "Found" : "Mark as found"}
+        <Check className={found ? "size-6 text-good" : "size-6"} />
       </Button>
       <Button
         variant="outline"
-        className="pointer-coarse:h-11"
+        className="h-11"
         nativeButton={false}
         render={<a href={item.link} target="_blank" rel="noreferrer" />}
       >
