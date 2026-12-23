@@ -44,7 +44,7 @@ export const ItemDetails = ({
 }: ItemDetailsProps) => {
   const [showHint, setShowHint] = useState(false);
   const found = allFound.has(item.id);
-  const wish = items.find(
+  const sources = items.filter(
     ({ id, gives }) => id === item.wish || gives === item.id,
   );
   const reward = items.find(({ id }) => id === item.gives);
@@ -83,9 +83,16 @@ export const ItemDetails = ({
           )}
         </div>
       )}
-      {wish && (
-        <div className="mt-3">
-          <ItemLink item={wish} found={allFound} onShow={onShow} />
+      {sources.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {sources.map((source) => (
+            <ItemLink
+              key={source.id}
+              item={source}
+              found={allFound}
+              onShow={onShow}
+            />
+          ))}
         </div>
       )}
       {needed.length > 0 && (
