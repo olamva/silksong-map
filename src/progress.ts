@@ -1,5 +1,6 @@
 import type { AreaId } from "./areas.ts";
 import { type Category, type Item, items } from "./items.ts";
+import type { Layer } from "./pins.ts";
 import { progressOf, type Save } from "./saves.ts";
 
 export type Status = "all" | "missing" | "found";
@@ -8,7 +9,7 @@ export interface Filters {
   status: Status;
   dlc: boolean;
   acts: number[];
-  categories: Category[];
+  hidden: (Category | Layer)[];
   area: AreaId | "sea" | "";
   steel: boolean;
 }
@@ -35,7 +36,7 @@ export const noFilters: Filters = {
   status: "all",
   dlc: true,
   acts: [],
-  categories: [],
+  hidden: [],
   area: "",
   steel: false,
 };
@@ -55,7 +56,7 @@ export const matches = (
   (filters.status === "all" ||
     (filters.status === "found") === found.has(item.id)) &&
   (!filters.acts.length || filters.acts.includes(item.act)) &&
-  (!filters.categories.length || filters.categories.includes(item.cat)) &&
+  !filters.hidden.includes(item.cat) &&
   (!filters.area ||
     (filters.area === "sea" ? !!item.dlc : filters.area === item.area)) &&
   `${item.name} ${item.place ?? ""} ${item.area.replaceAll("-", " ")} ${item.hint}`

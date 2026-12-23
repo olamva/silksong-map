@@ -1,30 +1,24 @@
 import { cn } from "cn";
 import { Layers, MapPinPlus, Maximize, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Switch } from "@/components/ui/switch";
-import { type Layer, layerIds, layers } from "../pins.ts";
-import { GameIcon } from "./game-icon.tsx";
+import type { Filters } from "../progress.ts";
+import { CategoryMenu } from "./category-menu.tsx";
 
 const look = "bg-background! pointer-coarse:size-11";
 
 interface MapControlsProps {
-  shown: Layer[];
+  hidden: Filters["hidden"];
   placing: boolean;
-  onShown: (shown: Layer[]) => void;
+  onHidden: (hidden: Filters["hidden"]) => void;
   onPlacing: (placing: boolean) => void;
   onZoom: (factor: number) => void;
   onShowAll: () => void;
 }
 
 export const MapControls = ({
-  shown,
+  hidden,
   placing,
-  onShown,
+  onHidden,
   onPlacing,
   onZoom,
   onShowAll,
@@ -57,41 +51,23 @@ export const MapControls = ({
     >
       <Maximize />
     </Button>
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-lg"
-            className={cn(look, "mt-2")}
-            aria-label="Layers"
-            title="Layers"
-          />
-        }
-      >
-        <Layers />
-      </PopoverTrigger>
-      <PopoverContent align="end" side="left" className="w-56 gap-0 p-2">
-        {layerIds.map((id) => (
-          <label
-            key={id}
-            className="flex h-11 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent"
-          >
-            <GameIcon icon={`pins-${id}`} className="size-7" />
-            {layers[id]}
-            <Switch
-              className="ml-auto"
-              checked={shown.includes(id)}
-              onCheckedChange={(on) =>
-                onShown(
-                  on ? [...shown, id] : shown.filter((entry) => entry !== id),
-                )
-              }
-            />
-          </label>
-        ))}
-      </PopoverContent>
-    </Popover>
+    <CategoryMenu
+      align="start"
+      side="left"
+      hidden={hidden}
+      onHidden={onHidden}
+      trigger={
+        <Button
+          variant="outline"
+          size="icon-lg"
+          className={cn(look, "mt-2")}
+          aria-label="Categories"
+          title="Categories"
+        >
+          <Layers />
+        </Button>
+      }
+    />
     <Button
       variant={placing ? "default" : "outline"}
       size="icon-lg"

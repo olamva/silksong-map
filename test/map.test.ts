@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { world } from "../src/areas.ts";
 import { groupings } from "../src/groups.ts";
-import { items, stacks } from "../src/items.ts";
+import { categoryIds, items, stacks } from "../src/items.ts";
 import { placeMarkers, visibleTiles } from "../src/layout.ts";
 import {
   gamePercent,
@@ -119,11 +119,14 @@ test("the maximum adds what the filters show to what is found", () => {
       new Set(["compass"]),
       unknown,
     );
+  const only = (cat: string) => ({
+    hidden: categoryIds.filter((id) => id !== cat),
+  });
   assert.equal(max({}), 107);
   assert.equal(max({ status: "found" }), 107);
-  assert.equal(max({ categories: ["heart"] }), 4);
-  assert.equal(max({ categories: ["heart"] }, { "mask-shard": 8 }), 6);
-  assert.ok(max({ categories: ["wish"] }) > 1);
+  assert.equal(max(only("heart")), 4);
+  assert.equal(max(only("heart"), { "mask-shard": 8 }), 6);
+  assert.ok(max(only("wish")) > 1);
 });
 
 test("Berry Picking proves only 3 of the 7 Mossberries", () => {
@@ -191,7 +194,12 @@ test("filters combine", () => {
     .filter((item) =>
       matches(
         item,
-        { ...noFilters, status: "missing", acts: [3], categories: ["mask"] },
+        {
+          ...noFilters,
+          status: "missing",
+          acts: [3],
+          hidden: categoryIds.filter((id) => id !== "mask"),
+        },
         new Set(["mask-17"]),
         " bellhart ",
       ),
