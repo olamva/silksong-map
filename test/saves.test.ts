@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { items } from "../src/items.ts";
+import { saveCompletion } from "../src/progress.ts";
 import {
   adoptGuests,
   createSave,
@@ -47,6 +49,18 @@ test("edits from two devices combine, and the newest edit wins", (t) => {
     assert.deepEqual(counts, { mask: 3 });
     assert.deepEqual(markers, []);
   }
+});
+
+test("an existing save gets both ends of each reward link", () => {
+  for (const { id, gives } of items.filter((item) => item.gives))
+    for (const marked of [id, gives!]) {
+      const old = withProgress(createSave("Act 3"), {
+        ...compass,
+        found: [marked],
+      });
+      const { found } = saveCompletion(old);
+      assert.ok(found.has(id) && found.has(gives!), marked);
+    }
 });
 
 test("a deleted save does not come back from another device", () => {
