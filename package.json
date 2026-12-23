@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "format": "prettier --write .",
-    "place": "node scripts/place-markers.ts",
     "extract": "node scripts/extract.mjs",
     "worktree:cleanup": "node scripts/worktree-cleanup.ts"
   },
