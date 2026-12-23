@@ -3,50 +3,56 @@ import test from "node:test";
 import {
   adoptGuests,
   createSave,
-  foundIds,
+  deleteSave,
   liveSaves,
   mergeSaves,
+  progressOf,
   type Save,
   type Saves,
+  withProgress,
 } from "../src/saves.ts";
 
 const toSaves = (...saves: Save[]): Saves =>
   Object.fromEntries(saves.map((save) => [save.id, save]));
 
-test("edits from two devices combine, and the newest edit of an item wins", () => {
-  const save = createSave("Act 3");
-  const phone = {
-    ...save,
-    name: "Steel Soul",
-    at: save.at + 1,
-    marks: {
-      compass: { found: true, at: 1 },
-      "mask-1": { found: true, at: 1 },
-    },
-  };
+const compass = { found: ["compass"], counts: {}, markers: [] };
+
+test("edits from two devices combine, and the newest edit wins", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const marker = { id: "m", x: 1, y: 1, icon: "marker-a", note: "" };
+  const start = withProgress(createSave("Act 3"), {
+    ...compass,
+    markers: [marker],
+  });
+  t.mock.timers.tick(1000);
+  const phone = withProgress(start, {
+    found: ["compass", "mask-1"],
+    counts: { mask: 3 },
+    markers: [{ ...marker, note: "Shop" }],
+  });
+  t.mock.timers.tick(1000);
   const laptop = {
-    ...save,
-    marks: {
-      compass: { found: false, at: 2 },
-      "spool-1": { found: true, at: 1 },
-    },
+    ...withProgress(start, { found: ["spool-1"], counts: {}, markers: [] }),
+    name: "Steel Soul",
+    at: Date.now(),
   };
   for (const merged of [
     mergeSaves(toSaves(phone), toSaves(laptop)),
     mergeSaves(toSaves(laptop), toSaves(phone)),
   ]) {
-    assert.equal(merged[save.id]!.name, "Steel Soul");
-    assert.deepEqual(foundIds(merged[save.id]!).toSorted(), [
-      "mask-1",
-      "spool-1",
-    ]);
+    const save = merged[start.id]!;
+    const { found, counts, markers } = progressOf(save);
+    assert.equal(save.name, "Steel Soul");
+    assert.deepEqual(found.toSorted(), ["mask-1", "spool-1"]);
+    assert.deepEqual(counts, { mask: 3 });
+    assert.deepEqual(markers, []);
   }
 });
 
 test("a deleted save does not come back from another device", () => {
   const save = createSave("Act 3");
-  const deleted = toSaves({ ...save, deleted: true });
-  const edited = toSaves({ ...save, at: save.at + 1000 });
+  const deleted = toSaves(deleteSave(save));
+  const edited = toSaves(withProgress(save, compass));
   assert.deepEqual(liveSaves(mergeSaves(deleted, edited)), []);
   assert.deepEqual(liveSaves(mergeSaves(edited, deleted)), []);
 });

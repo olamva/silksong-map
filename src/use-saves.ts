@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Progress } from "./progress.ts";
 import {
   adoptGuests,
   createSave,
-  foundIds,
+  deleteSave,
   lastUsed,
   liveSaves,
   mergeSaves,
+  progressOf,
   type Save,
   type Saves,
-  withFound,
+  withProgress,
 } from "./saves.ts";
 import { read, useStored } from "./use-stored.ts";
 
@@ -20,13 +22,18 @@ const account = document.cookie.match(/(?:^|; )account=(\w+)/)?.[1];
 const readGuests = (): Saves => {
   const guests = read<Saves | null>(guestKey, null);
   if (guests) return guests;
-  const found = read<string[]>("silksong-found", []);
-  if (!found.length) return {};
+  const progress: Progress = {
+    found: read("silksong-found", []),
+    counts: read("silksong-counts", {}),
+    markers: read("silksong-markers", []),
+  };
+  if (!Object.values(progress).some((part) => Object.keys(part).length))
+    return {};
   const { steel = false, dlc = true } = read<Partial<Save>>(
     "silksong-filters",
     {},
   );
-  const save = withFound({ ...createSave("Save 1"), steel, dlc }, found);
+  const save = withProgress({ ...createSave("Save 1"), steel, dlc }, progress);
   return { [save.id]: save };
 };
 
@@ -113,6 +120,7 @@ export const useSaves = () => {
       const save = createSave(name);
       edit((all) => ({ [active.id]: active, ...all, [save.id]: save }));
       setActiveId(save.id);
+      return save.id;
     },
     rename: (save: Save, name: string) =>
       put(save.id, (all) => ({
@@ -120,11 +128,13 @@ export const useSaves = () => {
         name,
         at: Date.now(),
       })),
-    remove: (save: Save) =>
-      put(save.id, () => ({ ...save, marks: {}, deleted: true })),
+    remove: (save: Save) => put(save.id, () => deleteSave(save)),
     setOptions: (options: Pick<Save, "steel" | "dlc">) =>
       updateActive((save) => ({ ...save, ...options, at: Date.now() })),
-    setFound: (change: (ids: string[]) => string[]) =>
-      updateActive((save) => withFound(save, change(foundIds(save)))),
+    setProgress: (change: (progress: Progress) => Partial<Progress>) =>
+      updateActive((save) => {
+        const progress = progressOf(save);
+        return withProgress(save, { ...progress, ...change(progress) });
+      }),
   };
 };

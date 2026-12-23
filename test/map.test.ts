@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { world } from "../src/areas.ts";
 import { groupings } from "../src/groups.ts";
-import { items } from "../src/items.ts";
+import { items, stacks } from "../src/items.ts";
 import { placeMarkers, visibleTiles } from "../src/layout.ts";
 import {
   gamePercent,
@@ -11,23 +11,68 @@ import {
   matches,
   noFilters,
   parseProgress,
+  resolveFound,
+  toggleFound,
 } from "../src/progress.ts";
 
-const byId = (...ids: string[]) =>
-  items.filter((item) => ids.includes(item.id));
+const all = (list = items) => new Set(list.map((item) => item.id));
 
 test("the items add up to the totals of the game", () => {
-  assert.equal(new Set(items.map((item) => item.id)).size, items.length);
-  assert.equal(gamePercent(items), 107);
-  assert.equal(gamePercent(items.filter((item) => !item.dlc)), 100);
+  assert.equal(all().size, items.length);
+  assert.equal(gamePercent(items, all()), 107);
+  assert.equal(
+    gamePercent(
+      items.filter((item) => !item.dlc),
+      all(),
+    ),
+    100,
+  );
 });
 
 test("only complete masks and spools add percent", () => {
-  assert.equal(gamePercent(byId("mask-1", "mask-2", "mask-3", "spool-1")), 0);
-  assert.equal(
-    gamePercent(byId("mask-1", "mask-2", "mask-3", "mask-4", "compass")),
-    2,
-  );
+  const percent = (...ids: string[]) => gamePercent(items, new Set(ids));
+  assert.equal(percent("mask-1", "mask-2", "mask-3", "spool-1"), 0);
+  assert.equal(percent("mask-1", "mask-2", "mask-3", "mask-4", "compass"), 2);
+});
+
+test("a count adds percent without known items", () => {
+  const { found, unknown } = resolveFound(items, ["mask-1", "mask-2"], {
+    "mask-shard": 8,
+  });
+  assert.equal(found.size, 2);
+  assert.deepEqual(unknown, { "mask-shard": 6 });
+  assert.equal(gamePercent(items, found, unknown), 2);
+});
+
+test("a full count finds each item, and one correction keeps the others", () => {
+  const counts = { "simple-key": 5 };
+  assert.equal(resolveFound(items, [], counts).found.size, 5);
+  const key = items.find((item) => item.id === "simple-key-2")!;
+  const next = toggleFound(items, key, { found: [], counts });
+  assert.deepEqual(next.counts, { "simple-key": 4 });
+  const { found, unknown } = resolveFound(items, next.found, next.counts);
+  assert.equal(found.size, 4);
+  assert.ok(!found.has("simple-key-2"));
+  assert.deepEqual(unknown, {});
+});
+
+test("an item in a fully counted and fully marked stack can be unmarked", () => {
+  const keys = items.filter((item) => item.stack === "simple-key");
+  const next = toggleFound(items, keys[0]!, {
+    found: keys.map((item) => item.id),
+    counts: { "simple-key": 5 },
+  });
+  const { found, unknown } = resolveFound(items, next.found, next.counts);
+  assert.ok(!found.has(keys[0]!.id));
+  assert.equal(found.size, 4);
+  assert.deepEqual(unknown, {});
+});
+
+test("each stack has a name and each quest item has its wish", () => {
+  for (const { id, stack, wish } of items) {
+    assert.ok(!stack || stacks[stack], id);
+    assert.ok(!wish || items.some((item) => item.id === wish), id);
+  }
 });
 
 test("items at the same spot get separate cells near that spot", () => {
@@ -66,7 +111,7 @@ test("Steel Soul adds only its exclusive items", () => {
       .map((item) => item.id);
   assert.deepEqual(
     ids(true).filter((id) => !ids(false).includes(id)),
-    ["boss-summoned-saviour"],
+    ["boss-summoned-saviour", "wish-a-vassal-lost"],
   );
 });
 
@@ -91,9 +136,17 @@ test("filters combine", () => {
 });
 
 test("import keeps known items and rejects other files", () => {
-  assert.deepEqual(parseProgress('{"found":["compass","x",1]}', items), [
-    "compass",
-  ]);
+  assert.deepEqual(parseProgress('{"found":["compass","x",1]}', items), {
+    found: ["compass"],
+    counts: {},
+    markers: [],
+  });
+  const progress = {
+    found: ["compass"],
+    counts: { "lost-flea": 12 },
+    markers: [{ id: "1", x: 5, y: 6, icon: "marker-a", note: "Bench" }],
+  };
+  assert.deepEqual(parseProgress(JSON.stringify(progress), items), progress);
   assert.throws(() => parseProgress("[]", items), /not a progress file/);
   assert.throws(() => parseProgress("null", items), /not a progress file/);
 });

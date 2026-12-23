@@ -1,22 +1,22 @@
-import type { Mark, Save, Saves } from "../src/saves.ts";
+import type { Save, Saves } from "../src/saves.ts";
 
 export const maxLength = 200_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isMark = (value: unknown): value is Mark =>
+const hasStamps = (value: unknown) =>
   isObject(value) &&
-  typeof value.found === "boolean" &&
-  typeof value.at === "number";
+  Object.values(value).every(
+    (entry) => isObject(entry) && typeof entry.at === "number",
+  );
 
 const isSave = (value: unknown): value is Save =>
   isObject(value) &&
   [value.id, value.name].every((field) => typeof field === "string") &&
   [value.steel, value.dlc].every((field) => typeof field === "boolean") &&
   [value.createdAt, value.at].every((field) => typeof field === "number") &&
-  isObject(value.marks) &&
-  Object.values(value.marks).every(isMark);
+  [value.found, value.counts, value.markers].every(hasStamps);
 
 export const parseSaves = (text: string): Saves | null => {
   if (text.length > maxLength) return null;
