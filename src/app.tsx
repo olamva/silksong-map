@@ -65,7 +65,11 @@ export const App = () => {
     () => all.filter((item) => inGame(item, filters)),
     [all, filters],
   );
-  const { found, unknown } = useMemo(
+  const {
+    found,
+    unknown,
+    counts: known,
+  } = useMemo(
     () => resolveFound(counted, marked, counts),
     [counted, marked, counts],
   );
@@ -101,7 +105,7 @@ export const App = () => {
     setCounts(next.counts);
     if (item.stack && left) {
       const { stack } = item;
-      const count = counts[stack]!;
+      const count = known[stack]!;
       toast(`${stacks[stack]}: ${count}`, {
         id: "stack",
         description: `${left - 1} not marked yet`,
