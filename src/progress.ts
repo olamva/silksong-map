@@ -1,5 +1,6 @@
 import type { AreaId } from "./areas.ts";
-import type { Category, Item } from "./items.ts";
+import { type Category, type Item, items } from "./items.ts";
+import type { Save } from "./saves.ts";
 
 export type Status = "all" | "missing" | "found";
 
@@ -55,6 +56,11 @@ export const gamePercent = (items: Item[]) => {
     0,
   );
 };
+
+export const savePercent = (save: Save) =>
+  gamePercent(
+    items.filter((item) => inGame(item, save) && save.marks[item.id]?.found),
+  );
 
 export const parseProgress = (text: string, items: Item[]) => {
   const known = new Set(items.map((item) => item.id));

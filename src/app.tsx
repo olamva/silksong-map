@@ -9,6 +9,7 @@ import { FilterPanel } from "./components/filter-panel.tsx";
 import { ItemDetails } from "./components/item-details.tsx";
 import { ItemList } from "./components/item-list.tsx";
 import { MapView } from "./components/map-view.tsx";
+import { SaveMenu } from "./components/save-menu.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import type { Grouping } from "./groups.ts";
 import { items, steelItems } from "./items.ts";
@@ -19,12 +20,15 @@ import {
   matches,
   noFilters,
 } from "./progress.ts";
+import { foundIds } from "./saves.ts";
+import { useSaves } from "./use-saves.ts";
 import { useStored } from "./use-stored.ts";
 import { useWideScreen } from "./use-wide-screen.ts";
 
 export const App = () => {
   const wide = useWideScreen();
-  const [foundIds, setFoundIds] = useStored<string[]>("silksong-found", []);
+  const saves = useSaves();
+  const { active: save, setFound } = saves;
   const [stored, setFilters] = useStored<Filters>(
     "silksong-filters",
     noFilters,
@@ -39,8 +43,11 @@ export const App = () => {
   const [showList, setShowList] = useState(false);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
 
-  const filters = useMemo(() => ({ ...noFilters, ...stored }), [stored]);
-  const found = useMemo(() => new Set(foundIds), [foundIds]);
+  const filters = useMemo(
+    () => ({ ...noFilters, ...stored, steel: save.steel, dlc: save.dlc }),
+    [stored, save.steel, save.dlc],
+  );
+  const found = useMemo(() => new Set(foundIds(save)), [save]);
   const all = filters.steel ? steelItems : items;
   const counted = useMemo(
     () => all.filter((item) => inGame(item, filters)),
@@ -56,9 +63,14 @@ export const App = () => {
   const active = showDetails ? selected : null;
 
   const toggle = (id: string) =>
-    setFoundIds((ids) =>
+    setFound((ids) =>
       ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id],
     );
+  const changeFilters = (next: Filters) => {
+    setFilters(next);
+    if (next.steel !== save.steel || next.dlc !== save.dlc)
+      saves.setOptions({ steel: next.steel, dlc: next.dlc });
+  };
   const show = (id: string) => {
     setSelected(id);
     setShowDetails(true);
@@ -67,8 +79,17 @@ export const App = () => {
   const summary = (
     <header className="flex items-center gap-2 px-4 py-3">
       <h1 className="sr-only">Silksong Map</h1>
-      <div className="flex-1">
-        <p className="mb-2 text-2xl leading-none font-semibold tabular-nums">
+      <div className="min-w-0 flex-1">
+        <SaveMenu
+          saves={saves.live}
+          active={save}
+          status={saves.status}
+          onSelect={saves.select}
+          onAdd={saves.add}
+          onRename={saves.rename}
+          onRemove={saves.remove}
+        />
+        <p className="mt-1 mb-2 text-2xl leading-none font-semibold tabular-nums">
           {percent}%
           <span className="ml-1 text-sm font-normal text-muted-foreground">
             / {total}%
@@ -91,9 +112,9 @@ export const App = () => {
       )}
       <SettingsMenu
         filters={filters}
-        found={foundIds}
-        onFilters={setFilters}
-        onReplace={setFoundIds}
+        found={[...found]}
+        onFilters={changeFilters}
+        onReplace={(ids) => setFound(() => ids)}
       />
     </header>
   );
@@ -105,7 +126,7 @@ export const App = () => {
         search={search}
         grouping={grouping}
         onGrouping={setGrouping}
-        onFilters={setFilters}
+        onFilters={changeFilters}
         onSearch={setSearch}
       />
       <ScrollArea className="mt-2 min-h-0 flex-1">
@@ -135,7 +156,10 @@ export const App = () => {
   );
 
   return (
-    <div className="flex h-dvh flex-col-reverse lg:flex-row">
+    <div
+      inert={!saves.ready}
+      className="flex h-dvh flex-col-reverse inert:*:invisible lg:flex-row"
+    >
       <aside className="flex shrink-0 flex-col border-t pb-[env(safe-area-inset-bottom)] [--panel:var(--background)] lg:w-96 lg:border-t-0 lg:border-r">
         {summary}
         {wide && list}
