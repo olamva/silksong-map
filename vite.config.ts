@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
   cacheDir: resolve(import.meta.dirname, ".vite"),
   server: {
     host: "127.0.0.1",

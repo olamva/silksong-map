@@ -1,1 +1,134 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --radius: 0.625rem;
+  --good: oklch(0.792 0.209 151.711);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-good: var(--good);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    scrollbar-color: var(--border) transparent;
+  }
+  :is(button, [role="button"], [role="option"], a[href]):not(:disabled) {
+    @apply cursor-pointer;
+  }
+}
+
+@layer components {
+  .marker {
+    @apply absolute z-1 size-10 origin-top-left rounded-full border bg-card p-1.5;
+    transform: scale(var(--marker))
+      translate(
+        calc(-50% + var(--column) * 104%),
+        calc(-50% + var(--row) * 104%)
+      );
+    &:hover {
+      @apply z-10 bg-accent;
+    }
+    &[data-boss="true"] {
+      @apply p-0;
+    }
+    &[data-found="true"] {
+      @apply z-0;
+      img {
+        @apply opacity-30 grayscale;
+      }
+    }
+    &[data-selected="true"] {
+      @apply z-20 outline-3 outline-foreground;
+    }
+  }
+  .area-name {
+    @apply pointer-events-none absolute z-15 origin-top-left text-base font-medium whitespace-nowrap;
+    transform: scale(var(--label)) translate(-50%, -50%);
+    text-shadow:
+      0 0 3px black,
+      0 0 3px black,
+      0 0 6px black;
+  }
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.25;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: -23;
+  }
+}
+
+.pop {
+  animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.draw path {
+  stroke-dasharray: 23;
+  animation: draw 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop,
+  .draw path {
+    animation: none;
+  }
+}

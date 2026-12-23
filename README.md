@@ -10,5 +10,13 @@ The app needs no secret files.
 
 ## Data
 
-The item list comes from [silksongchecklists.com](https://www.silksongchecklists.com).
-Find the script chunk of that site that contains `Bell Beast`. Then run `pnpm extract <chunk.js> <out.json>`.
+`src/items.json` holds each item with its area, Act, position, icon, hint and guide link.
+The item list comes from [silksongchecklists.com](https://www.silksongchecklists.com). The hints come from the [Hollow Knight Wiki](https://hollowknight.wiki) and the linked guides.
+The list also has 3 Memory Lockets and 5 bosses from Sea of Sorrow, and the 30 lost Fleas.
+
+The map images, icons and positions come from the game files. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) names the sources.
+`act` is the first Act in which the item is available.
+`x` and `y` are pixels of `public/map/base.webp`. The numbered tiles are the same map at twice the size.
+
+To compare the data with a new version of the item list, find the script chunk of the site that contains `Bell Beast`.
+Then run `pnpm extract <chunk.js> <out.json>`.
