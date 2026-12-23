@@ -68,6 +68,39 @@ test("an item in a fully counted and fully marked stack can be unmarked", () => 
   assert.deepEqual(unknown, {});
 });
 
+const hearts = items
+  .filter((item) => item.stack === "pollip-heart")
+  .map((item) => item.id);
+
+test("a found wish finds its quest items, and undo restores them", () => {
+  const wish = items.find((item) => item.id === "wish-rite-of-the-pollip")!;
+  const start = { found: [hearts[0]!], counts: {} };
+  const done = toggleFound(items, wish, start);
+  const { found } = resolveFound(items, done.found, done.counts);
+  assert.equal(hearts.length, 6);
+  assert.ok(hearts.every((id) => found.has(id)));
+  assert.deepEqual(toggleFound(items, wish, done), start);
+});
+
+test("a missing quest item reopens its wish and keeps the others", () => {
+  const heart = items.find((item) => item.id === hearts[2])!;
+  const next = toggleFound(items, heart, {
+    found: ["wish-rite-of-the-pollip"],
+    counts: {},
+  });
+  const { found } = resolveFound(items, next.found, next.counts);
+  assert.deepEqual(
+    [...found].toSorted(),
+    hearts.filter((id) => id !== heart.id),
+  );
+});
+
+test("Berry Picking proves only 3 of the 7 Mossberries", () => {
+  const { found, unknown } = resolveFound(items, ["wish-berry-picking"], {});
+  assert.deepEqual([...found], ["wish-berry-picking"]);
+  assert.deepEqual(unknown, { mossberry: 3 });
+});
+
 test("each stack has a name and each quest item has its wish", () => {
   for (const { id, stack, wish } of items) {
     assert.ok(!stack || stacks[stack], id);
