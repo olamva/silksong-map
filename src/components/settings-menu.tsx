@@ -142,7 +142,7 @@ export const SettingsMenu = ({
               className="pointer-coarse:h-11"
               onClick={() => save(progress)}
             >
-              <Download aria-hidden />
+              <Upload aria-hidden />
               Export
             </Button>
             <Button
@@ -150,7 +150,7 @@ export const SettingsMenu = ({
               className="pointer-coarse:h-11"
               onClick={() => picker.current!.click()}
             >
-              <Upload aria-hidden />
+              <Download aria-hidden />
               Import
             </Button>
           </div>

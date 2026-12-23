@@ -7,6 +7,26 @@ import { areas } from "../areas.ts";
 import { type Item, items } from "../items.ts";
 import { GameIcon } from "./game-icon.tsx";
 
+type ItemLinkProps = Pick<ItemDetailsProps, "item" | "found" | "onShow">;
+
+const ItemLink = ({ item, found, onShow }: ItemLinkProps) => (
+  <Button
+    variant="secondary"
+    size="sm"
+    className="pointer-coarse:h-10"
+    onClick={() => onShow(item.id)}
+  >
+    <span className="relative grid place-items-center">
+      <GameIcon
+        icon={item.icon}
+        className={cn("size-5", found.has(item.id) && "opacity-30")}
+      />
+      {found.has(item.id) && <Check className="absolute text-good" />}
+    </span>
+    {item.name}
+  </Button>
+);
+
 interface ItemDetailsProps {
   item: Item;
   found: Set<string>;
@@ -24,7 +44,10 @@ export const ItemDetails = ({
 }: ItemDetailsProps) => {
   const [showHint, setShowHint] = useState(false);
   const found = allFound.has(item.id);
-  const wish = items.find(({ id }) => id === item.wish);
+  const wish = items.find(
+    ({ id, gives }) => id === item.wish || gives === item.id,
+  );
+  const reward = items.find(({ id }) => id === item.gives);
   const needed = items.filter((entry) => entry.wish === item.id);
 
   return (
@@ -50,21 +73,20 @@ export const ItemDetails = ({
           </div>
         </div>
       </div>
-      {item.reward && (
-        <p className="mt-3 text-sm">
-          <span className="text-muted-foreground">Reward</span> {item.reward}
-        </p>
+      {(item.reward || reward) && (
+        <div className="mt-3 flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Reward</span>
+          {reward ? (
+            <ItemLink item={reward} found={allFound} onShow={onShow} />
+          ) : (
+            item.reward
+          )}
+        </div>
       )}
       {wish && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-3 pointer-coarse:h-10"
-          onClick={() => onShow(wish.id)}
-        >
-          <GameIcon icon={wish.icon} />
-          {wish.name}
-        </Button>
+        <div className="mt-3">
+          <ItemLink item={wish} found={allFound} onShow={onShow} />
+        </div>
       )}
       {needed.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">

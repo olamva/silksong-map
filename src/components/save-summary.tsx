@@ -8,6 +8,7 @@ interface SaveSummaryProps {
   percent: number;
   total: number;
   share: number;
+  max: number;
   onOpen: () => void;
 }
 
@@ -17,6 +18,7 @@ export const SaveSummary = ({
   percent,
   total,
   share,
+  max,
   onOpen,
 }: SaveSummaryProps) => (
   <button
@@ -39,12 +41,21 @@ export const SaveSummary = ({
         className="size-3.5 shrink-0 text-muted-foreground"
       />
     </span>
-    <span className="mt-1 mb-2 block text-2xl leading-none font-semibold tabular-nums">
+    <span className="mt-1 mb-2 flex items-baseline gap-1 text-2xl leading-none font-semibold tabular-nums">
       {percent}%
-      <span className="ml-1 text-sm font-normal text-muted-foreground">
+      <span className="text-sm font-normal text-muted-foreground">
         / {total}%
       </span>
+      {max < total && (
+        <span className="ml-auto text-sm font-normal">Max {max}%</span>
+      )}
     </span>
-    <Progress aria-label="Completion" value={share} />
+    <Progress aria-label="Completion" className="relative" value={share}>
+      <span
+        className="absolute inset-y-0 left-0 z-10 rounded-full bg-primary/30 transition-all"
+        style={{ width: `${(max / total) * 100}%` }}
+        hidden={max === total}
+      />
+    </Progress>
   </button>
 );

@@ -21,6 +21,7 @@ import {
   inGame,
   markerIcons,
   matches,
+  maxPercent,
   noFilters,
   toggleFound,
 } from "./progress.ts";
@@ -85,6 +86,7 @@ export const App = () => {
   const listedMarkers = markers.filter(({ note }) =>
     note.toLowerCase().includes(search.trim().toLowerCase()),
   );
+  const max = maxPercent(counted, filters, found, unknown);
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
 
@@ -98,11 +100,13 @@ export const App = () => {
   const toggle = (id: string) => {
     const item = all.find((entry) => entry.id === id)!;
     const next = toggleFound(counted, item, { found: marked, counts });
-    const left = item.stack && !found.has(id) && unknown[item.stack];
+    const got = all.find((entry) => entry.id === item.gives) ?? item;
+    const left =
+      got.stack && !found.has(id) && !found.has(got.id) && unknown[got.stack];
     setJustFound(found.has(id) ? null : id);
     setProgress(() => next);
-    if (item.stack && left) {
-      const { stack } = item;
+    if (got.stack && left) {
+      const { stack } = got;
       const count = known[stack]!;
       toast(`${stacks[stack]}: ${count}`, {
         id: "stack",
@@ -141,6 +145,7 @@ export const App = () => {
         percent={percent}
         total={total}
         share={share}
+        max={max}
         onOpen={() => setShowSaves(true)}
       />
       {!wide && (

@@ -41,6 +41,7 @@ export interface Item {
   steelIcon?: string;
   stack?: string;
   wish?: string;
+  gives?: string;
   reward?: string;
   needs?: number;
   percent: number;
