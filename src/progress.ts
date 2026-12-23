@@ -67,7 +67,11 @@ export const resolveFound = (
   items: Item[],
   marked: string[],
   entered: Record<string, number>,
-) => {
+): {
+  found: Set<string>;
+  unknown: Record<string, number>;
+  counts: Record<string, number>;
+} => {
   const found = new Set(marked);
   const counts = { ...entered };
   const unknown: Record<string, number> = {};
@@ -88,7 +92,12 @@ export const resolveFound = (
     if (left >= rest.length) for (const { id } of rest) found.add(id);
     else unknown[stack] = left;
   }
-  return { found, unknown, counts };
+  const rewarded = items.filter(
+    ({ id, gives }) => gives && found.has(gives) && !found.has(id),
+  );
+  return rewarded.length
+    ? resolveFound(items, [...found, ...rewarded.map(({ id }) => id)], entered)
+    : { found, unknown, counts };
 };
 
 export const toggleFound = (
@@ -99,27 +108,46 @@ export const toggleFound = (
   const { found, counts } = resolveFound(items, marked, entered);
   if (!found.has(item.id))
     return { found: [...marked, item.id], counts: entered };
-  const { stack } = item;
-  const wish = items.find(
-    ({ id, needs, gives }) =>
-      found.has(id) && (gives === item.id || (id === item.wish && !needs)),
+  const wish =
+    item.cat === "wish"
+      ? item
+      : items.find(
+          ({ id, needs, gives }) =>
+            found.has(id) &&
+            (gives === item.id || (id === item.wish && !needs)),
+        );
+  const dropped = items.filter(({ id }) =>
+    [item.id, wish?.id, wish?.gives].includes(id),
   );
-  const same = items.filter((entry) => stack && entry.stack === stack);
-  const full =
-    stack && stack in counts && same.every(({ id }) => found.has(id));
-  const kept = items.filter(
-    (entry) =>
-      (full && entry.stack === stack) ||
-      (wish && !wish.needs && entry.wish === wish.id),
-  );
-  const known = wish?.needs ? counts : entered;
+  const full = dropped.flatMap(({ stack }) => {
+    const same = items.filter((entry) => stack && entry.stack === stack);
+    return stack && stack in counts && same.every(({ id }) => found.has(id))
+      ? [{ stack, same }]
+      : [];
+  });
+  const keepsQuest =
+    wish &&
+    wish !== item &&
+    (wish.gives !== item.id || marked.includes(wish.id));
+  const kept = [
+    ...full.flatMap(({ same }) => same),
+    ...items.filter(
+      (entry) => keepsQuest && !wish.needs && entry.wish === wish.id,
+    ),
+  ];
   return {
     found: [...new Set([...marked, ...kept.map(({ id }) => id)])].filter(
-      (id) => id !== item.id && id !== wish?.id,
+      (id) => !dropped.some((entry) => entry.id === id),
     ),
-    counts: full
-      ? { ...known, [stack]: Math.min(counts[stack]!, same.length - 1) }
-      : known,
+    counts: {
+      ...(keepsQuest && wish.needs ? counts : entered),
+      ...Object.fromEntries(
+        full.map(({ stack, same }) => [
+          stack,
+          Math.min(counts[stack]!, same.length - 1),
+        ]),
+      ),
+    },
   };
 };
 

@@ -28,7 +28,7 @@ The database stores a hash of the Google account ID, and no name or email addres
 The item list comes from [silksongchecklists.com](https://www.silksongchecklists.com). The hints come from the [Hollow Knight Wiki](https://hollowknight.wiki) and the linked guides.
 The list also has 3 Memory Lockets and 5 bosses from Sea of Sorrow, and the 30 lost Fleas.
 Relics, mementos, keys, quest items and wishes add no percent.
-`stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish. A found wish also finds its quest items. `needs` is set on a wish that needs only some of them. `gives` links a wish to the item that it rewards. A found wish also finds that item. `reward` names a reward that is not in the list.
+`stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish. A found wish also finds its quest items. `needs` is set on a wish that needs only some of them. `gives` links a wish to the item that it rewards. A found wish also finds that item, and the found item also finds its wish. `reward` names a reward that is not in the list.
 `src/pins.json` holds the benches, Bellways, Ventricas, Seaswimmers and shops.
 
 The map images, icons and positions come from the game files. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) names the sources.
