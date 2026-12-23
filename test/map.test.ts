@@ -111,6 +111,46 @@ test("a missing reward reopens its wish and keeps the quest items", () => {
   assert.deepEqual(unknown, { mossberry: 3 });
 });
 
+test("a found reward finds its wish, and unmarking either restores the start", () => {
+  const nothing = { found: [], counts: {} };
+  for (const wish of items.filter(({ gives }) => gives)) {
+    const reward = items.find(({ id }) => id === wish.gives)!;
+    const marked = toggleFound(items, reward, nothing);
+    const { found } = resolveFound(items, marked.found, marked.counts);
+    assert.ok(found.has(wish.id), wish.id);
+    assert.deepEqual(toggleFound(items, wish, marked), nothing, wish.id);
+    assert.deepEqual(toggleFound(items, reward, marked), nothing, wish.id);
+  }
+});
+
+test("a missing quest item also removes the marked reward of its wish", () => {
+  const heart = items.find((item) => item.id === hearts[2])!;
+  const next = toggleFound(items, heart, {
+    found: ["pollip-pouch"],
+    counts: {},
+  });
+  assert.deepEqual(
+    [...resolveFound(items, next.found, next.counts).found].toSorted(),
+    hearts.filter((id) => id !== heart.id),
+  );
+});
+
+test("a full count finds the wishes of its rewards, and each can be unmarked", () => {
+  const lockets = items.filter((item) => item.stack === "memory-locket");
+  const start = { found: [], counts: { "memory-locket": lockets.length } };
+  const wish = items.find((item) => item.id === "wish-reelers-rite")!;
+  assert.ok(resolveFound(items, [], start.counts).found.has(wish.id));
+  const next = toggleFound(items, wish, start);
+  const { found, unknown } = resolveFound(items, next.found, next.counts);
+  assert.ok(!found.has(wish.id));
+  assert.equal(
+    lockets.filter(({ id }) => found.has(id)).length,
+    lockets.length - 1,
+  );
+  assert.ok(found.has("wish-volatile-flintbeetles"));
+  assert.deepEqual(unknown, {});
+});
+
 test("the maximum adds what the filters show to what is found", () => {
   const max = (filters: Partial<typeof noFilters>, unknown = {}) =>
     maxPercent(
