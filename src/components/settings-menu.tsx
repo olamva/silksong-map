@@ -1,4 +1,10 @@
-import { Download, ListOrdered, Settings2, Upload } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  ListOrdered,
+  Settings2,
+  Upload,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -183,12 +189,16 @@ export const SettingsMenu = ({
             {Object.entries(credits).map(([name, link]) => (
               <li key={name}>
                 <a
-                  className="underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 underline underline-offset-4"
                   href={link}
                   target="_blank"
                   rel="noreferrer"
                 >
                   {name}
+                  <ExternalLink
+                    aria-label="(opens in a new tab)"
+                    className="size-3.5 text-muted-foreground"
+                  />
                 </a>
               </li>
             ))}
