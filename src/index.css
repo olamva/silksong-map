@@ -74,11 +74,7 @@
 @layer components {
   .marker {
     @apply absolute z-1 size-10 origin-top-left rounded-full border bg-card p-1.5;
-    transform: scale(var(--marker))
-      translate(
-        calc(-50% + var(--column) * 104%),
-        calc(-50% + var(--row) * 104%)
-      );
+    transform: scale(var(--marker)) translate(-50%, -50%);
     &:hover {
       @apply z-10 bg-accent;
     }
@@ -95,8 +91,18 @@
       @apply z-20 outline-3 outline-foreground;
     }
   }
+  .hub {
+    @apply size-12 rounded-xl;
+    img {
+      @apply brightness-150;
+    }
+  }
   .marker[data-maybe="true"] {
     @apply border-dashed border-foreground/60;
+  }
+  .marker,
+  .pin {
+    transition: translate 0.2s ease-out;
   }
   .pin,
   .note-marker {
@@ -146,5 +152,9 @@
   .pop,
   .draw path {
     animation: none;
+  }
+  .marker,
+  .pin {
+    transition: none;
   }
 }
