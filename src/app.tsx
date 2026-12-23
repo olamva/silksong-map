@@ -22,6 +22,7 @@ import {
   type MapMarker,
   markerIcons,
   matches,
+  maxPercent,
   noFilters,
   type Progress,
   resolveFound,
@@ -93,18 +94,21 @@ export const App = () => {
   );
   const total = gamePercent(counted, everything);
   const percent = gamePercent(counted, found, unknown);
+  const max = maxPercent(counted, filters, found, unknown);
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
 
   const toggle = (id: string) => {
     const item = all.find((entry) => entry.id === id)!;
     const next = toggleFound(counted, item, { found: marked, counts });
-    const left = item.stack && !found.has(id) && unknown[item.stack];
+    const got = all.find((entry) => entry.id === item.gives) ?? item;
+    const left =
+      got.stack && !found.has(id) && !found.has(got.id) && unknown[got.stack];
     setJustFound(found.has(id) ? null : id);
     setMarked(next.found);
     setCounts(next.counts);
-    if (item.stack && left) {
-      const { stack } = item;
+    if (got.stack && left) {
+      const { stack } = got;
       const count = known[stack]!;
       toast(`${stacks[stack]}: ${count}`, {
         id: "stack",
@@ -138,13 +142,26 @@ export const App = () => {
     <header className="flex items-center gap-2 px-4 py-3">
       <h1 className="sr-only">Silksong Map</h1>
       <div className="flex-1">
-        <p className="mb-2 text-2xl leading-none font-semibold tabular-nums">
+        <p className="mb-2 flex items-baseline gap-1 text-2xl leading-none font-semibold tabular-nums">
           {percent}%
-          <span className="ml-1 text-sm font-normal text-muted-foreground">
+          <span className="text-sm font-normal text-muted-foreground">
             / {total}%
           </span>
+          {max < total && (
+            <span className="ml-auto text-sm font-normal">Max {max}%</span>
+          )}
         </p>
-        <ProgressBar aria-label="Completion" value={(percent / total) * 100} />
+        <ProgressBar
+          aria-label="Completion"
+          className="relative"
+          value={(percent / total) * 100}
+        >
+          <div
+            className="absolute inset-y-0 left-0 z-10 rounded-full bg-primary/30 transition-all"
+            style={{ width: `${(max / total) * 100}%` }}
+            hidden={max === total}
+          />
+        </ProgressBar>
       </div>
       {!wide && (
         <Button

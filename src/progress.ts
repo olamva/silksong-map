@@ -76,6 +76,8 @@ export const resolveFound = (
       if (wish.needs && stack)
         counts[stack] = Math.max(counts[stack] ?? 0, wish.needs);
       else found.add(id);
+  for (const { id, gives } of items)
+    if (gives && found.has(id)) found.add(gives);
   for (const [stack, count] of Object.entries(counts)) {
     const all = items.filter((item) => item.stack === stack);
     const rest = all.filter((item) => !found.has(item.id));
@@ -97,22 +99,25 @@ export const toggleFound = (
     return { found: [...marked, item.id], counts: entered };
   const { stack } = item;
   const wish = items.find(
-    ({ id, needs }) => id === item.wish && !needs && found.has(id),
+    ({ id, needs, gives }) =>
+      found.has(id) && (gives === item.id || (id === item.wish && !needs)),
   );
   const same = items.filter((entry) => stack && entry.stack === stack);
   const full =
     stack && stack in counts && same.every(({ id }) => found.has(id));
   const kept = items.filter(
     (entry) =>
-      (full && entry.stack === stack) || (wish && entry.wish === wish.id),
+      (full && entry.stack === stack) ||
+      (wish && !wish.needs && entry.wish === wish.id),
   );
+  const known = wish?.needs ? counts : entered;
   return {
     found: [...new Set([...marked, ...kept.map(({ id }) => id)])].filter(
       (id) => id !== item.id && id !== wish?.id,
     ),
     counts: full
-      ? { ...entered, [stack]: Math.min(counts[stack]!, same.length - 1) }
-      : entered,
+      ? { ...known, [stack]: Math.min(counts[stack]!, same.length - 1) }
+      : known,
   };
 };
 
@@ -136,6 +141,22 @@ export const gamePercent = (
     (total, [category, sum]) =>
       total + (percentSteps[category] ? Math.floor(sum) : sum),
     0,
+  );
+};
+
+export const maxPercent = (
+  items: Item[],
+  filters: Filters,
+  found: Set<string>,
+  unknown: Record<string, number>,
+) => {
+  const reachable = items
+    .filter((item) => matches(item, { ...filters, status: "all" }, found, ""))
+    .map(({ id }) => id);
+  return gamePercent(
+    items,
+    resolveFound(items, [...found, ...reachable], {}).found,
+    unknown,
   );
 };
 

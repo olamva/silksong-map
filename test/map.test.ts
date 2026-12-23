@@ -9,6 +9,7 @@ import {
   gamePercent,
   inGame,
   matches,
+  maxPercent,
   noFilters,
   parseProgress,
   resolveFound,
@@ -95,16 +96,47 @@ test("a missing quest item reopens its wish and keeps the others", () => {
   );
 });
 
-test("Berry Picking proves only 3 of the 7 Mossberries", () => {
-  const { found, unknown } = resolveFound(items, ["wish-berry-picking"], {});
-  assert.deepEqual([...found], ["wish-berry-picking"]);
+test("a missing reward reopens its wish and keeps the quest items", () => {
+  const without = (id: string, wish: string) => {
+    const item = items.find((entry) => entry.id === id)!;
+    const next = toggleFound(items, item, { found: [wish], counts: {} });
+    return resolveFound(items, next.found, next.counts);
+  };
+  assert.deepEqual(
+    [...without("pollip-pouch", "wish-rite-of-the-pollip").found].toSorted(),
+    hearts,
+  );
+  const { found, unknown } = without("druids-eye", "wish-berry-picking");
+  assert.equal(found.size, 0);
   assert.deepEqual(unknown, { mossberry: 3 });
 });
 
-test("each stack has a name and each quest item has its wish", () => {
-  for (const { id, stack, wish } of items) {
+test("the maximum adds what the filters show to what is found", () => {
+  const max = (filters: Partial<typeof noFilters>, unknown = {}) =>
+    maxPercent(
+      items,
+      { ...noFilters, ...filters },
+      new Set(["compass"]),
+      unknown,
+    );
+  assert.equal(max({}), 107);
+  assert.equal(max({ status: "found" }), 107);
+  assert.equal(max({ categories: ["heart"] }), 4);
+  assert.equal(max({ categories: ["heart"] }, { "mask-shard": 8 }), 6);
+  assert.ok(max({ categories: ["wish"] }) > 1);
+});
+
+test("Berry Picking proves only 3 of the 7 Mossberries", () => {
+  const { found, unknown } = resolveFound(items, ["wish-berry-picking"], {});
+  assert.deepEqual([...found], ["wish-berry-picking", "druids-eye"]);
+  assert.deepEqual(unknown, { mossberry: 3 });
+});
+
+test("each stack has a name, and wishes link to items", () => {
+  for (const { id, stack, wish, gives } of items) {
     assert.ok(!stack || stacks[stack], id);
     assert.ok(!wish || items.some((item) => item.id === wish), id);
+    assert.ok(!gives || items.some((item) => item.id === gives), id);
   }
 });
 
