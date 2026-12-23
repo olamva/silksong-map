@@ -10,6 +10,7 @@ import {
   labelScale,
   markerScale,
   placeMarkers,
+  type Point,
   tile,
   visibleTiles,
 } from "../layout.ts";
@@ -20,6 +21,10 @@ import { MapControls } from "./map-controls.tsx";
 
 const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
 const smallestMarker = matchMedia("(pointer: coarse)").matches ? 14 : 8;
+
+const levelOf = (zoom: number) => Math.floor(Math.log2(zoom) * 4);
+const placeAt = (pins: Point[], items: Point[], level: number) =>
+  placeMarkers(pins, items, 2 ** (level / 4), smallestMarker);
 
 interface MarkerProps {
   item: Item;
@@ -133,10 +138,7 @@ export const MapView = ({
     [hidden],
   );
   const placed = useMemo(
-    () =>
-      level === null
-        ? null
-        : placeMarkers(shownPins, visible, 2 ** (level / 4), smallestMarker),
+    () => (level === null ? null : placeAt(shownPins, visible, level)),
     [shownPins, visible, level],
   );
 
@@ -153,7 +155,7 @@ export const MapView = ({
         style.transform = `translate(${x}px, ${y}px) scale(${k})`;
         style.setProperty("--marker", `${markerScale(k, smallestMarker)}`);
         style.setProperty("--label", `${labelScale(k)}`);
-        setLevel(Math.floor(Math.log2(k) * 4));
+        setLevel(levelOf(k));
         const view = {
           left: -x / k,
           top: -y / k,
@@ -193,8 +195,10 @@ export const MapView = ({
   useEffect(() => {
     if (!focus) return;
     const element = pane.current!;
-    const { x, y } = focus;
     const k = Math.max(0.9, zoomTransform(element).k);
+    const index = visible.findIndex((item) => item === focus);
+    const { x, y } =
+      placeAt(shownPins, visible, levelOf(k)).items[index] ?? focus;
     select(element)
       .transition()
       .duration(glide)

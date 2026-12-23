@@ -80,7 +80,7 @@ export const placeMarkers = (
   const labels = areaIds.map((id) => ({
     x: areas[id].x,
     y: areas[id].y,
-    width: areas[id].name.length * 9 * label,
+    width: areas[id].name.length * 10 * label,
     height: 24 * label,
   }));
   const placed = spread(
