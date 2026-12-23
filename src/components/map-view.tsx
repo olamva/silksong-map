@@ -7,8 +7,8 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { areaIds, areas, world } from "../areas.ts";
 import type { Item } from "../items.ts";
 import { type Placement, placeMarkers, tile, visibleTiles } from "../layout.ts";
-import { type Layer, layers, pins } from "../pins.ts";
-import type { MapMarker } from "../progress.ts";
+import { layers, pins } from "../pins.ts";
+import type { Filters, MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
@@ -87,28 +87,28 @@ const MapTile = ({ column, row }: MapTileProps) => (
 interface MapViewProps {
   visible: Item[];
   markers: MapMarker[];
-  shown: Layer[];
+  hidden: Filters["hidden"];
   found: Set<string>;
   unknown: Record<string, number>;
   justFound: string | null;
   selected: string | null;
   focus: { x: number; y: number } | null;
   onSelect: (id: string) => void;
-  onShown: (shown: Layer[]) => void;
+  onHidden: (hidden: Filters["hidden"]) => void;
   onPlace: (x: number, y: number) => void;
 }
 
 export const MapView = ({
   visible,
   markers,
-  shown,
+  hidden,
   found,
   unknown,
   justFound,
   selected,
   focus,
   onSelect,
-  onShown,
+  onHidden,
   onPlace,
 }: MapViewProps) => {
   const pane = useRef<HTMLDivElement>(null);
@@ -254,7 +254,7 @@ export const MapView = ({
             </span>
           ))}
           {pins
-            .filter(([layer]) => shown.includes(layer))
+            .filter(([layer]) => !hidden.includes(layer))
             .map(([layer, x, y, name]) => (
               <span
                 key={`${layer}${x}-${y}`}
@@ -301,9 +301,9 @@ export const MapView = ({
         </p>
       )}
       <MapControls
-        shown={shown}
+        hidden={hidden}
         placing={placing}
-        onShown={onShown}
+        onHidden={onHidden}
         onPlacing={setPlacing}
         onZoom={zoomBy}
         onShowAll={showAll}

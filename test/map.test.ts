@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { world } from "../src/areas.ts";
 import { groupings } from "../src/groups.ts";
-import { items, stacks } from "../src/items.ts";
+import { categoryIds, items, stacks } from "../src/items.ts";
 import { placeMarkers, visibleTiles } from "../src/layout.ts";
 import {
   gamePercent,
@@ -159,7 +159,12 @@ test("filters combine", () => {
     .filter((item) =>
       matches(
         item,
-        { ...noFilters, status: "missing", acts: [3], categories: ["mask"] },
+        {
+          ...noFilters,
+          status: "missing",
+          acts: [3],
+          hidden: categoryIds.filter((id) => id !== "mask"),
+        },
         new Set(["mask-17"]),
         " bellhart ",
       ),

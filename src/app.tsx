@@ -14,7 +14,6 @@ import { MarkerDetails } from "./components/marker-details.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import type { Grouping } from "./groups.ts";
 import { items, stacks, steelItems } from "./items.ts";
-import { type Layer, layerIds } from "./pins.ts";
 import {
   type Filters,
   gamePercent,
@@ -40,7 +39,6 @@ export const App = () => {
     {},
   );
   const [markers, setMarkers] = useStored<MapMarker[]>("silksong-markers", []);
-  const [shown, setShown] = useStored<Layer[]>("silksong-layers", layerIds);
   const [stored, setFilters] = useStored<Filters>(
     "silksong-filters",
     noFilters,
@@ -78,16 +76,6 @@ export const App = () => {
     [counted, filters, found, search],
   );
   const active = showDetails ? selected : null;
-  const onMap = useMemo(
-    () =>
-      visible.filter(
-        ({ id, cat }) =>
-          cat !== "wish" ||
-          filters.categories.includes("wish") ||
-          id === active,
-      ),
-    [visible, filters.categories, active],
-  );
   const listedMarkers = markers.filter(({ note }) =>
     note.toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -246,9 +234,9 @@ export const App = () => {
       </aside>
       <main className="relative min-h-0 min-w-0 flex-1">
         <MapView
-          visible={onMap}
+          visible={visible}
           markers={markers}
-          shown={shown}
+          hidden={filters.hidden}
           found={found}
           unknown={unknown}
           justFound={justFound}
@@ -258,7 +246,7 @@ export const App = () => {
             cameFromList.current = false;
             show(id);
           }}
-          onShown={setShown}
+          onHidden={(hidden) => setFilters({ ...filters, hidden })}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
             setMarkers([

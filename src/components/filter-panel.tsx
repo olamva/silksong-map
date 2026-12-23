@@ -10,14 +10,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -35,14 +27,9 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { areaIds, areas } from "../areas.ts";
 import type { Grouping } from "../groups.ts";
-import {
-  categories,
-  type Category,
-  categoryGroups,
-  type Item,
-} from "../items.ts";
+import type { Item } from "../items.ts";
 import { type Filters, noFilters, type Status } from "../progress.ts";
-import { GameIcon } from "./game-icon.tsx";
+import { CategoryMenu, categoryLabel } from "./category-menu.tsx";
 import { Segmented } from "./segmented.tsx";
 
 const statuses: Record<Status, string> = {
@@ -55,13 +42,6 @@ const groupTitles = { area: "Group by area", type: "Group by type" };
 const sortedAreas = areaIds.toSorted((a, b) =>
   areas[a].name.localeCompare(areas[b].name),
 );
-
-const categoryLabel = (ids: Category[]) =>
-  ids.length === 1
-    ? categories[ids[0]!].name
-    : ids.length
-      ? `${ids.length} categories`
-      : "All categories";
 
 const areaLabel = (area: Filters["area"]) =>
   area === "sea" ? "Sea of Sorrow" : area ? areas[area].name : "All areas";
@@ -91,7 +71,7 @@ export const FilterPanel = ({
   const changed =
     search !== "" ||
     status !== "all" ||
-    acts.length + filters.categories.length > 0 ||
+    acts.length + filters.hidden.length > 0 ||
     area !== "";
 
   return (
@@ -168,61 +148,20 @@ export const FilterPanel = ({
         ))}
       </ToggleGroup>
       <div className="flex gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                className="min-w-0 flex-1 justify-between px-2.5 font-normal pointer-coarse:h-11"
-                aria-label="Category"
-              />
-            }
-          >
-            <span className="truncate">
-              {categoryLabel(filters.categories)}
-            </span>
-            <ChevronDown className="text-muted-foreground" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56">
-            {Object.entries(categoryGroups).map(([name, ids]) => (
-              <DropdownMenuGroup key={name}>
-                <DropdownMenuLabel>{name}</DropdownMenuLabel>
-                <DropdownMenuCheckboxItem
-                  className="pointer-coarse:h-10"
-                  checked={ids.every((id) => filters.categories.includes(id))}
-                  onCheckedChange={(checked) =>
-                    set({
-                      categories: [
-                        ...filters.categories.filter((id) => !ids.includes(id)),
-                        ...(checked ? ids : []),
-                      ],
-                    })
-                  }
-                >
-                  <span className="size-5" />
-                  All
-                </DropdownMenuCheckboxItem>
-                {ids.map((id) => (
-                  <DropdownMenuCheckboxItem
-                    key={id}
-                    className="pointer-coarse:h-10"
-                    checked={filters.categories.includes(id)}
-                    onCheckedChange={(checked) =>
-                      set({
-                        categories: checked
-                          ? [...filters.categories, id]
-                          : filters.categories.filter((entry) => entry !== id),
-                      })
-                    }
-                  >
-                    <GameIcon icon={categories[id].icon} />
-                    {categories[id].name}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuGroup>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <CategoryMenu
+          hidden={filters.hidden}
+          onHidden={(hidden) => set({ hidden })}
+          trigger={
+            <Button
+              variant="outline"
+              className="min-w-0 flex-1 justify-between px-2.5 font-normal pointer-coarse:h-11"
+              aria-label="Categories"
+            >
+              <span className="truncate">{categoryLabel(filters.hidden)}</span>
+              <ChevronDown className="text-muted-foreground" aria-hidden />
+            </Button>
+          }
+        />
         <Select
           value={area || "all"}
           onValueChange={(next) =>
