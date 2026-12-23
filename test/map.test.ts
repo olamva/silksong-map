@@ -112,16 +112,30 @@ test("a missing reward reopens its wish and keeps the quest items", () => {
   assert.deepEqual(unknown, { mossberry: 3 });
 });
 
-test("a found reward finds its wish, and unmarking either restores the start", () => {
+test("a found reward finds its wish and boss, and unmarking any restores the start", () => {
   const nothing = { found: [], counts: {} };
-  for (const wish of items.filter(({ gives }) => gives)) {
-    const reward = items.find(({ id }) => id === wish.gives)!;
+  for (const source of items.filter(({ gives }) => gives)) {
+    const reward = items.find(({ id }) => id === source.gives)!;
     const marked = toggleFound(items, reward, nothing);
     const { found } = resolveFound(items, marked.found, marked.counts);
-    assert.ok(found.has(wish.id), wish.id);
-    assert.deepEqual(toggleFound(items, wish, marked), nothing, wish.id);
-    assert.deepEqual(toggleFound(items, reward, marked), nothing, wish.id);
+    assert.ok(found.has(source.id), source.id);
+    assert.deepEqual(toggleFound(items, source, marked), nothing, source.id);
+    assert.deepEqual(toggleFound(items, reward, marked), nothing, source.id);
   }
+});
+
+test("a missing boss reopens the wish that needs its drop", () => {
+  const boss = items.find(({ id }) => id === "boss-disgraced-chef-lugoli")!;
+  const wish = "wish-great-taste-of-pharloom";
+  const start = resolveFound(items, [wish], {}).found;
+  assert.ok(start.has(boss.id));
+  const next = toggleFound(items, boss, { found: [wish], counts: {} });
+  assert.deepEqual(
+    [...resolveFound(items, next.found, next.counts).found].toSorted(),
+    [...start]
+      .filter((id) => ![boss.id, boss.gives, wish, "needle-3"].includes(id))
+      .toSorted(),
+  );
 });
 
 test("a missing quest item also removes the marked reward of its wish", () => {
