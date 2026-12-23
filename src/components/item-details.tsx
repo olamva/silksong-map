@@ -4,23 +4,28 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
-import type { Item } from "../items.ts";
+import { type Item, items } from "../items.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 interface ItemDetailsProps {
   item: Item;
-  found: boolean;
+  found: Set<string>;
   justFound: boolean;
   onToggle: () => void;
+  onShow: (id: string) => void;
 }
 
 export const ItemDetails = ({
   item,
-  found,
+  found: allFound,
   justFound,
   onToggle,
+  onShow,
 }: ItemDetailsProps) => {
   const [showHint, setShowHint] = useState(false);
+  const found = allFound.has(item.id);
+  const wish = items.find(({ id }) => id === item.wish);
+  const needed = items.filter((entry) => entry.wish === item.id);
 
   return (
     <div className="relative p-4">
@@ -45,6 +50,45 @@ export const ItemDetails = ({
           </div>
         </div>
       </div>
+      {item.reward && (
+        <p className="mt-3 text-sm">
+          <span className="text-muted-foreground">Reward</span> {item.reward}
+        </p>
+      )}
+      {wish && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-3 pointer-coarse:h-10"
+          onClick={() => onShow(wish.id)}
+        >
+          <GameIcon icon={wish.icon} />
+          {wish.name}
+        </Button>
+      )}
+      {needed.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {needed.map(({ id, name, icon }) => (
+            <Button
+              key={id}
+              variant="secondary"
+              size="icon-lg"
+              className="relative pointer-coarse:size-11"
+              aria-label={name}
+              title={name}
+              onClick={() => onShow(id)}
+            >
+              <GameIcon
+                icon={icon}
+                className={cn("size-7", allFound.has(id) && "opacity-30")}
+              />
+              {allFound.has(id) && (
+                <Check className="absolute size-5 text-good" />
+              )}
+            </Button>
+          ))}
+        </div>
+      )}
       <div
         className={cn(
           "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
@@ -55,17 +99,24 @@ export const ItemDetails = ({
           <span className="block pt-4 pb-3">{item.hint}</span>
         </p>
       </div>
-      <div className="mt-4 flex gap-2">
-        <Button
-          variant="outline"
-          size="lg"
-          className="relative after:absolute after:inset-x-0 after:-inset-y-1"
-          aria-expanded={showHint}
-          onClick={() => setShowHint(!showHint)}
-        >
-          <Lightbulb aria-hidden />
-          Hint
-        </Button>
+      <div
+        className={cn(
+          "flex min-h-9 gap-2 pr-20",
+          needed.length ? "mt-8" : "mt-4",
+        )}
+      >
+        {item.hint && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="relative after:absolute after:inset-x-0 after:-inset-y-1"
+            aria-expanded={showHint}
+            onClick={() => setShowHint(!showHint)}
+          >
+            <Lightbulb aria-hidden />
+            Hint
+          </Button>
+        )}
         <Button
           variant="outline"
           size="lg"

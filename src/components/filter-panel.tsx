@@ -1,5 +1,13 @@
 import { cn } from "cn";
-import { ChevronDown, FunnelX, MapPin, Search, Shapes } from "lucide-react";
+import {
+  ChevronDown,
+  FunnelX,
+  MapPin,
+  Search,
+  Shapes,
+  Square,
+  SquareCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,22 +38,20 @@ import type { Grouping } from "../groups.ts";
 import {
   categories,
   type Category,
-  categoryIds,
-  extras,
+  categoryGroups,
   type Item,
 } from "../items.ts";
 import { type Filters, noFilters, type Status } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
+import { Segmented } from "./segmented.tsx";
 
 const statuses: Record<Status, string> = {
   all: "All",
   missing: "Missing",
   found: "Found",
 };
-const groups = {
-  "Adds percent": categoryIds.filter((id) => !extras.includes(id)),
-  Extras: extras,
-};
+const groupIcons = { area: <MapPin />, type: <Shapes /> };
+const groupTitles = { area: "Group by area", type: "Group by type" };
 const sortedAreas = areaIds.toSorted((a, b) =>
   areas[a].name.localeCompare(areas[b].name),
 );
@@ -122,53 +128,25 @@ export const FilterPanel = ({
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <ToggleGroup
-          variant="outline"
-          spacing={0}
-          aria-label="Group by"
-          value={[grouping]}
-          onValueChange={([next]) => next && onGrouping(next as Grouping)}
-        >
-          <ToggleGroupItem
-            value="area"
-            className="pointer-coarse:size-11"
-            aria-label="Group by area"
-            title="Group by area"
-          >
-            <MapPin />
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="type"
-            className="pointer-coarse:size-11"
-            aria-label="Group by type"
-            title="Group by type"
-          >
-            <Shapes />
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <Segmented
+          label="Group by"
+          value={grouping}
+          options={groupIcons}
+          titles={groupTitles}
+          onChange={onGrouping}
+        />
       </div>
-      <ToggleGroup
-        variant="outline"
-        spacing={0}
+      <Segmented
+        label="Status"
         className="w-full"
-        aria-label="Status"
-        value={[status]}
-        onValueChange={([next]) => next && set({ status: next as Status })}
-      >
-        {(Object.keys(statuses) as Status[]).map((id) => (
-          <ToggleGroupItem
-            key={id}
-            value={id}
-            className="flex-1 pointer-coarse:h-11"
-          >
-            {statuses[id]}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+        value={status}
+        options={statuses}
+        onChange={(next) => set({ status: next })}
+      />
       <ToggleGroup
         multiple
         variant="outline"
-        spacing={0}
+        spacing={2}
         className="w-full"
         aria-label="Act"
         value={acts.map(String)}
@@ -180,6 +158,11 @@ export const FilterPanel = ({
             value={act}
             className="flex-1 pointer-coarse:h-11"
           >
+            {acts.includes(Number(act)) ? (
+              <SquareCheck />
+            ) : (
+              <Square className="text-muted-foreground" />
+            )}
             Act {act}
           </ToggleGroupItem>
         ))}
@@ -201,7 +184,7 @@ export const FilterPanel = ({
             <ChevronDown className="text-muted-foreground" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56">
-            {Object.entries(groups).map(([name, ids]) => (
+            {Object.entries(categoryGroups).map(([name, ids]) => (
               <DropdownMenuGroup key={name}>
                 <DropdownMenuLabel>{name}</DropdownMenuLabel>
                 <DropdownMenuCheckboxItem

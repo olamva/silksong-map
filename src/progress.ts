@@ -12,6 +12,24 @@ export interface Filters {
   steel: boolean;
 }
 
+export interface MapMarker {
+  id: string;
+  x: number;
+  y: number;
+  icon: string;
+  note: string;
+}
+
+export interface Progress {
+  found: string[];
+  counts: Record<string, number>;
+  markers: MapMarker[];
+}
+
+export const markerIcons = ["a", "b", "c", "d", "e"].map(
+  (id) => `marker-${id}`,
+);
+
 export const noFilters: Filters = {
   status: "all",
   dlc: true,
@@ -43,12 +61,63 @@ export const matches = (
     .toLowerCase()
     .includes(search.trim().toLowerCase());
 
+export const resolveFound = (
+  items: Item[],
+  marked: string[],
+  counts: Record<string, number>,
+) => {
+  const found = new Set(marked);
+  const unknown: Record<string, number> = {};
+  for (const [stack, count] of Object.entries(counts)) {
+    const all = items.filter((item) => item.stack === stack);
+    const rest = all.filter((item) => !found.has(item.id));
+    const left = count - (all.length - rest.length);
+    if (left <= 0) continue;
+    if (left >= rest.length) for (const { id } of rest) found.add(id);
+    else unknown[stack] = left;
+  }
+  return { found, unknown };
+};
+
+export const toggleFound = (
+  items: Item[],
+  item: Item,
+  { found: marked, counts }: Pick<Progress, "found" | "counts">,
+) => {
+  const { found } = resolveFound(items, marked, counts);
+  if (!found.has(item.id)) return { found: [...marked, item.id], counts };
+  if (!item.stack || !(item.stack in counts))
+    return { found: marked.filter((id) => id !== item.id), counts };
+  const stack = items.filter(({ stack }) => stack === item.stack);
+  if (stack.some(({ id }) => !found.has(id)))
+    return { found: marked.filter((id) => id !== item.id), counts };
+  return {
+    found: [...new Set([...marked, ...stack.map(({ id }) => id)])].filter(
+      (id) => id !== item.id,
+    ),
+    counts: {
+      ...counts,
+      [item.stack]: Math.min(counts[item.stack]!, stack.length - 1),
+    },
+  };
+};
+
 const percentSteps: Partial<Record<Category, number>> = { mask: 1, spool: 1 };
 
-export const gamePercent = (items: Item[]) => {
+export const gamePercent = (
+  items: Item[],
+  found: Set<string>,
+  unknown: Record<string, number> = {},
+) => {
   const sums = new Map<Category, number>();
-  for (const item of items)
-    sums.set(item.cat, (sums.get(item.cat) ?? 0) + item.percent);
+  const left = { ...unknown };
+  for (const item of items) {
+    const counts =
+      found.has(item.id) || (item.stack && (left[item.stack] ?? 0) > 0);
+    if (!found.has(item.id) && item.stack && left[item.stack])
+      left[item.stack]!--;
+    if (counts) sums.set(item.cat, (sums.get(item.cat) ?? 0) + item.percent);
+  }
   return [...sums].reduce(
     (total, [category, sum]) =>
       total + (percentSteps[category] ? Math.floor(sum) : sum),
@@ -56,9 +125,27 @@ export const gamePercent = (items: Item[]) => {
   );
 };
 
-export const parseProgress = (text: string, items: Item[]) => {
+const isMarker = (value: MapMarker) =>
+  typeof value?.id === "string" &&
+  Number.isFinite(value.x) &&
+  Number.isFinite(value.y) &&
+  markerIcons.includes(value.icon) &&
+  typeof value.note === "string";
+
+export const parseProgress = (text: string, items: Item[]): Progress => {
+  const file = JSON.parse(text);
+  if (!Array.isArray(file?.found))
+    throw new Error("This is not a progress file.");
   const known = new Set(items.map((item) => item.id));
-  const found: unknown = JSON.parse(text)?.found;
-  if (!Array.isArray(found)) throw new Error("This is not a progress file.");
-  return found.filter((id): id is string => known.has(id));
+  const stacks = new Set(items.map((item) => item.stack));
+  return {
+    found: file.found.filter((id: string) => known.has(id)),
+    counts: Object.fromEntries(
+      Object.entries(file.counts ?? {}).filter(
+        (entry): entry is [string, number] =>
+          stacks.has(entry[0]) && Number.isInteger(entry[1]),
+      ),
+    ),
+    markers: Array.isArray(file.markers) ? file.markers.filter(isMarker) : [],
+  };
 };

@@ -2,35 +2,46 @@ import { cn } from "cn";
 import { select } from "d3-selection";
 import "d3-transition";
 import { zoom, type ZoomBehavior, zoomIdentity, zoomTransform } from "d3-zoom";
-import { Check, Maximize, Minus, Plus } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Check } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { areaIds, areas, world } from "../areas.ts";
-import { type Item, items } from "../items.ts";
-import { placeMarkers, tile, visibleTiles } from "../layout.ts";
+import type { Item } from "../items.ts";
+import { type Placement, placeMarkers, tile, visibleTiles } from "../layout.ts";
+import { type Layer, layers, pins } from "../pins.ts";
+import type { MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
+import { MapControls } from "./map-controls.tsx";
 
-const placements = placeMarkers(items);
 const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
 const smallestMarker = matchMedia("(pointer: coarse)").matches ? 14 : 8;
 
 interface MarkerProps {
   item: Item;
+  placement: Placement;
   found: boolean;
+  maybe: boolean;
   justFound: boolean;
   selected: boolean;
   onSelect: (id: string) => void;
 }
 
 const Marker = memo(
-  ({ item, found, justFound, selected, onSelect }: MarkerProps) => {
-    const { x, y, column, row } = placements.get(item.id)!;
+  ({
+    item,
+    placement: { x, y, column, row },
+    found,
+    maybe,
+    justFound,
+    selected,
+    onSelect,
+  }: MarkerProps) => {
     return (
       <button
         tabIndex={-1}
         className={justFound ? "marker pop" : "marker"}
         data-boss={item.cat === "boss"}
         data-found={found}
+        data-maybe={maybe}
         data-selected={selected}
         aria-label={item.name}
         title={item.name}
@@ -75,25 +86,37 @@ const MapTile = ({ column, row }: MapTileProps) => (
 
 interface MapViewProps {
   visible: Item[];
+  markers: MapMarker[];
+  shown: Layer[];
   found: Set<string>;
+  unknown: Record<string, number>;
   justFound: string | null;
   selected: string | null;
-  focus: { id: string } | null;
+  focus: { x: number; y: number } | null;
   onSelect: (id: string) => void;
+  onShown: (shown: Layer[]) => void;
+  onPlace: (x: number, y: number) => void;
 }
 
 export const MapView = ({
   visible,
+  markers,
+  shown,
   found,
+  unknown,
   justFound,
   selected,
   focus,
   onSelect,
+  onShown,
+  onPlace,
 }: MapViewProps) => {
   const pane = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const behavior = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null);
   const [tiles, setTiles] = useState("");
+  const [placing, setPlacing] = useState(false);
+  const placements = useMemo(() => placeMarkers(visible), [visible]);
 
   useEffect(() => {
     const element = pane.current!;
@@ -150,7 +173,7 @@ export const MapView = ({
   useEffect(() => {
     if (!focus) return;
     const element = pane.current!;
-    const { x, y } = placements.get(focus.id)!;
+    const { x, y } = focus;
     const k = Math.max(0.9, zoomTransform(element).k);
     select(element)
       .transition()
@@ -188,7 +211,23 @@ export const MapView = ({
     <div className="relative h-full overflow-hidden bg-black">
       <div
         ref={pane}
-        className="size-full cursor-grab touch-none overflow-hidden active:cursor-grabbing"
+        className={cn(
+          "size-full touch-none overflow-hidden",
+          placing
+            ? "cursor-crosshair **:cursor-crosshair"
+            : "cursor-grab active:cursor-grabbing",
+        )}
+        onClickCapture={(event) => {
+          if (!placing) return;
+          event.stopPropagation();
+          const { left, top } = pane.current!.getBoundingClientRect();
+          const [x, y] = zoomTransform(pane.current!).invert([
+            event.clientX - left,
+            event.clientY - top,
+          ]);
+          setPlacing(false);
+          onPlace(Math.round(x), Math.round(y));
+        }}
       >
         <div
           ref={layer}
@@ -214,47 +253,61 @@ export const MapView = ({
               {areas[id].name}
             </span>
           ))}
+          {pins
+            .filter(([layer]) => shown.includes(layer))
+            .map(([layer, x, y, name]) => (
+              <span
+                key={`${layer}${x}-${y}`}
+                className="pin"
+                title={name ?? layers[layer].replace(/e?s$/, "")}
+                style={{ left: x, top: y }}
+              >
+                <GameIcon icon={`pins-${layer}`} className="size-full" />
+              </span>
+            ))}
           {visible.map((item) => (
             <Marker
               key={item.id}
               item={item}
+              placement={placements.get(item.id)!}
+              maybe={
+                !found.has(item.id) && !!item.stack && item.stack in unknown
+              }
               found={found.has(item.id)}
               justFound={justFound === item.id}
               selected={selected === item.id}
               onSelect={onSelect}
             />
           ))}
+          {markers.map(({ id, x, y, icon, note }) => (
+            <button
+              key={id}
+              tabIndex={-1}
+              className="note-marker"
+              data-selected={selected === id}
+              aria-label={note || "Marker"}
+              title={note || "Marker"}
+              style={{ left: x, top: y }}
+              onClick={() => onSelect(id)}
+            >
+              <GameIcon icon={icon} className="size-full" />
+            </button>
+          ))}
         </div>
       </div>
-      <div className="absolute top-3 right-3 flex flex-col gap-1">
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="bg-background! pointer-coarse:size-11"
-          aria-label="Zoom in"
-          onClick={() => zoomBy(1.5)}
-        >
-          <Plus />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="bg-background! pointer-coarse:size-11"
-          aria-label="Zoom out"
-          onClick={() => zoomBy(1 / 1.5)}
-        >
-          <Minus />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="bg-background! pointer-coarse:size-11"
-          aria-label="Show the full map"
-          onClick={showAll}
-        >
-          <Maximize />
-        </Button>
-      </div>
+      {placing && (
+        <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">
+          Tap the map
+        </p>
+      )}
+      <MapControls
+        shown={shown}
+        placing={placing}
+        onShown={onShown}
+        onPlacing={setPlacing}
+        onZoom={zoomBy}
+        onShowAll={showAll}
+      />
     </div>
   );
 };
