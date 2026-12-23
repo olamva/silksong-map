@@ -1,0 +1,11 @@
+{
+  "id": "fd5cad19",
+  "ts": "2026-12-23T02:27:52+00:00",
+  "text": "vercel curl silently creates an automation-bypass token on the project per parallel call; revoke via PATCH /v1/projects/<id>/protection-bypass",
+  "tags": [],
+  "who": "agent",
+  "model": "claude-opus-5-6",
+  "session": "ef046d5e",
+  "where": "/Users/olavassbotn/.t3/worktrees/silksong-map/t3-805b7f68-76dd217ef48f6f3c",
+  "branch": "t3/cross-device-save-slots"
+}

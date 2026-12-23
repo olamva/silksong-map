@@ -1,9 +1,8 @@
 import { List, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast, Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import { Progress as ProgressBar } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CountsDialog } from "./components/counts-dialog.tsx";
 import { FilterPanel } from "./components/filter-panel.tsx";
@@ -11,36 +10,33 @@ import { ItemDetails } from "./components/item-details.tsx";
 import { ItemList } from "./components/item-list.tsx";
 import { MapView } from "./components/map-view.tsx";
 import { MarkerDetails } from "./components/marker-details.tsx";
+import { SaveScreen } from "./components/save-screen.tsx";
+import { SaveSummary } from "./components/save-summary.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import type { Grouping } from "./groups.ts";
 import { items, stacks, steelItems } from "./items.ts";
 import { type Layer, layerIds } from "./pins.ts";
 import {
+  completion,
   type Filters,
-  gamePercent,
   inGame,
-  type MapMarker,
   markerIcons,
   matches,
   maxPercent,
   noFilters,
-  type Progress,
-  resolveFound,
   toggleFound,
 } from "./progress.ts";
+import { progressOf } from "./saves.ts";
+import { useSaves } from "./use-saves.ts";
 import { useStored } from "./use-stored.ts";
 import { useWideScreen } from "./use-wide-screen.ts";
 
-const everything = new Set(items.map((item) => item.id));
-
 export const App = () => {
   const wide = useWideScreen();
-  const [marked, setMarked] = useStored<string[]>("silksong-found", []);
-  const [counts, setCounts] = useStored<Progress["counts"]>(
-    "silksong-counts",
-    {},
-  );
-  const [markers, setMarkers] = useStored<MapMarker[]>("silksong-markers", []);
+  const saves = useSaves();
+  const { active: save, setProgress } = saves;
+  const progress = useMemo(() => progressOf(save), [save]);
+  const { found: marked, counts, markers } = progress;
   const [shown, setShown] = useStored<Layer[]>("silksong-layers", layerIds);
   const [stored, setFilters] = useStored<Filters>(
     "silksong-filters",
@@ -55,12 +51,22 @@ export const App = () => {
   const [showDetails, setShowDetails] = useState(false);
   const [showList, setShowList] = useState(false);
   const [showCounts, setShowCounts] = useState(false);
+  const [showSaves, setShowSaves] = useState(false);
   const [justFound, setJustFound] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ x: number; y: number } | null>(null);
   const cameFromList = useRef(false);
   const listScroll = useRef(0);
 
-  const filters = useMemo(() => ({ ...noFilters, ...stored }), [stored]);
+  useEffect(() => {
+    setShowDetails(false);
+    setJustFound(null);
+    toast.dismiss("stack");
+  }, [save.id]);
+
+  const filters = useMemo(
+    () => ({ ...noFilters, ...stored, steel: save.steel, dlc: save.dlc }),
+    [stored, save.steel, save.dlc],
+  );
   const all = filters.steel ? steelItems : items;
   const counted = useMemo(
     () => all.filter((item) => inGame(item, filters)),
@@ -70,10 +76,10 @@ export const App = () => {
     found,
     unknown,
     counts: known,
-  } = useMemo(
-    () => resolveFound(counted, marked, counts),
-    [counted, marked, counts],
-  );
+    total,
+    percent,
+    share,
+  } = useMemo(() => completion(counted, progress), [counted, progress]);
   const visible = useMemo(
     () => counted.filter((item) => matches(item, filters, found, search)),
     [counted, filters, found, search],
@@ -92,12 +98,17 @@ export const App = () => {
   const listedMarkers = markers.filter(({ note }) =>
     note.toLowerCase().includes(search.trim().toLowerCase()),
   );
-  const total = gamePercent(counted, everything);
-  const percent = gamePercent(counted, found, unknown);
   const max = maxPercent(counted, filters, found, unknown);
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
 
+  const changeFilters = (next: Filters) => {
+    setFilters(next);
+    if (next.steel !== save.steel || next.dlc !== save.dlc)
+      saves.setOptions({ steel: next.steel, dlc: next.dlc });
+  };
+  const setCount = (stack: string, count: number) =>
+    setProgress((last) => ({ counts: { ...last.counts, [stack]: count } }));
   const toggle = (id: string) => {
     const item = all.find((entry) => entry.id === id)!;
     const next = toggleFound(counted, item, { found: marked, counts });
@@ -105,8 +116,7 @@ export const App = () => {
     const left =
       got.stack && !found.has(id) && !found.has(got.id) && unknown[got.stack];
     setJustFound(found.has(id) ? null : id);
-    setMarked(next.found);
-    setCounts(next.counts);
+    setProgress(() => next);
     if (got.stack && left) {
       const { stack } = got;
       const count = known[stack]!;
@@ -115,7 +125,7 @@ export const App = () => {
         description: `${left - 1} not marked yet`,
         action: {
           label: `New, make it ${count + 1}`,
-          onClick: () => setCounts({ ...counts, [stack]: count + 1 }),
+          onClick: () => setCount(stack, count + 1),
         },
       });
     }
@@ -141,28 +151,15 @@ export const App = () => {
   const summary = (
     <header className="flex items-center gap-2 px-4 py-3">
       <h1 className="sr-only">Silksong Map</h1>
-      <div className="flex-1">
-        <p className="mb-2 flex items-baseline gap-1 text-2xl leading-none font-semibold tabular-nums">
-          {percent}%
-          <span className="text-sm font-normal text-muted-foreground">
-            / {total}%
-          </span>
-          {max < total && (
-            <span className="ml-auto text-sm font-normal">Max {max}%</span>
-          )}
-        </p>
-        <ProgressBar
-          aria-label="Completion"
-          className="relative"
-          value={(percent / total) * 100}
-        >
-          <div
-            className="absolute inset-y-0 left-0 z-10 rounded-full bg-primary/30 transition-all"
-            style={{ width: `${(max / total) * 100}%` }}
-            hidden={max === total}
-          />
-        </ProgressBar>
-      </div>
+      <SaveSummary
+        name={save.name}
+        steel={save.steel}
+        percent={percent}
+        total={total}
+        share={share}
+        max={max}
+        onOpen={() => setShowSaves(true)}
+      />
       {!wide && (
         <Button
           size="lg"
@@ -179,13 +176,9 @@ export const App = () => {
       )}
       <SettingsMenu
         filters={filters}
-        progress={{ found: marked, counts, markers }}
-        onFilters={setFilters}
-        onReplace={(next) => {
-          setMarked(next.found);
-          setCounts(next.counts);
-          setMarkers(next.markers);
-        }}
+        progress={progress}
+        onFilters={changeFilters}
+        onReplace={(next) => setProgress(() => next)}
         onCounts={() => setShowCounts(true)}
       />
     </header>
@@ -198,7 +191,7 @@ export const App = () => {
         search={search}
         grouping={grouping}
         onGrouping={setGrouping}
-        onFilters={setFilters}
+        onFilters={changeFilters}
         onSearch={setSearch}
       />
       <ScrollArea
@@ -232,12 +225,16 @@ export const App = () => {
       key={selectedMarker.id}
       marker={selectedMarker}
       onChange={(next) =>
-        setMarkers(
-          markers.map((marker) => (marker.id === next.id ? next : marker)),
-        )
+        setProgress((last) => ({
+          markers: last.markers.map((marker) =>
+            marker.id === next.id ? next : marker,
+          ),
+        }))
       }
       onDelete={() => {
-        setMarkers(markers.filter(({ id }) => id !== selectedMarker.id));
+        setProgress((last) => ({
+          markers: last.markers.filter(({ id }) => id !== selectedMarker.id),
+        }));
         closeDetails();
       }}
     />
@@ -256,7 +253,10 @@ export const App = () => {
   const detailsName = selectedItem?.name ?? "Marker";
 
   return (
-    <div className="flex h-dvh flex-col-reverse lg:flex-row">
+    <div
+      inert={!saves.ready}
+      className="flex h-dvh flex-col-reverse inert:*:invisible lg:flex-row"
+    >
       <aside className="flex shrink-0 flex-col border-t pb-[env(safe-area-inset-bottom)] [--panel:var(--background)] lg:w-96 lg:border-t-0 lg:border-r">
         {summary}
         {wide && list}
@@ -278,10 +278,12 @@ export const App = () => {
           onShown={setShown}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
-            setMarkers([
-              ...markers,
-              { id, x, y, icon: markerIcons[0]!, note: "" },
-            ]);
+            setProgress((last) => ({
+              markers: [
+                ...last.markers,
+                { id, x, y, icon: markerIcons[0]!, note: "" },
+              ],
+            }));
             cameFromList.current = false;
             show(id);
           }}
@@ -334,7 +336,19 @@ export const App = () => {
         found={found}
         unknown={unknown}
         onOpenChange={setShowCounts}
-        onCount={(stack, count) => setCounts({ ...counts, [stack]: count })}
+        onCount={setCount}
+      />
+      <SaveScreen
+        wide={wide}
+        open={showSaves}
+        saves={saves.live.length ? saves.live : [save]}
+        active={save}
+        status={saves.status}
+        onOpenChange={setShowSaves}
+        onSelect={saves.select}
+        onAdd={saves.add}
+        onRename={saves.rename}
+        onRemove={saves.remove}
       />
       <Toaster theme="dark" position="top-center" />
     </div>

@@ -8,6 +8,20 @@ Run `pnpm install`, then `pnpm dev`.
 Set `VITE_PORT` to use a different port.
 The app needs no secret files.
 
+## Saves
+
+The browser stores up to 4 saves. After sign-in with Google, `/api/saves` merges them with the saves of the account.
+The newest edit of each item, count and marker wins. A deleted save stays deleted.
+`pnpm dev` does not run the functions in `api/`, so sync works only on Vercel.
+
+Production needs these variables in Vercel:
+
+- `DATABASE_URL` comes from the Neon integration.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` come from a Google OAuth web client. Its redirect URI is `https://<production-domain>/api/auth/callback`.
+
+Apply each file in `migrations/` to the Neon database once.
+The database stores a hash of the Google account ID, and no name or email address.
+
 ## Data
 
 `src/items.json` holds each item with its area, Act, position, icon, hint and guide link.
