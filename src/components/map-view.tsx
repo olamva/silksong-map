@@ -1,5 +1,7 @@
+import { cn } from "cn";
 import { select } from "d3-selection";
-import { zoom, type ZoomBehavior, zoomTransform } from "d3-zoom";
+import "d3-transition";
+import { zoom, type ZoomBehavior, zoomIdentity, zoomTransform } from "d3-zoom";
 import { Check, Maximize, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,40 +11,47 @@ import { placeMarkers, tile, visibleTiles } from "../layout.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 const placements = placeMarkers(items);
+const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
 const smallestMarker = matchMedia("(pointer: coarse)").matches ? 14 : 8;
 
 interface MarkerProps {
   item: Item;
   found: boolean;
+  justFound: boolean;
   selected: boolean;
   onSelect: (id: string) => void;
 }
 
-const Marker = memo(({ item, found, selected, onSelect }: MarkerProps) => {
-  const { x, y, column, row } = placements.get(item.id)!;
-  return (
-    <button
-      tabIndex={-1}
-      className="marker"
-      data-boss={item.cat === "boss"}
-      data-found={found}
-      data-selected={selected}
-      aria-label={item.name}
-      title={item.name}
-      style={{ left: x, top: y, "--column": column, "--row": row }}
-      onClick={() => onSelect(item.id)}
-    >
-      <GameIcon icon={item.icon} className="size-full" />
-      {found && (
-        <Check
-          className="absolute inset-0 m-auto size-6 text-good"
-          strokeWidth={3}
-          aria-hidden
-        />
-      )}
-    </button>
-  );
-});
+const Marker = memo(
+  ({ item, found, justFound, selected, onSelect }: MarkerProps) => {
+    const { x, y, column, row } = placements.get(item.id)!;
+    return (
+      <button
+        tabIndex={-1}
+        className={justFound ? "marker pop" : "marker"}
+        data-boss={item.cat === "boss"}
+        data-found={found}
+        data-selected={selected}
+        aria-label={item.name}
+        title={item.name}
+        style={{ left: x, top: y, "--column": column, "--row": row }}
+        onClick={() => onSelect(item.id)}
+      >
+        <GameIcon icon={item.icon} className="size-full" />
+        {found && (
+          <Check
+            className={cn(
+              "absolute inset-0 m-auto size-6 text-good",
+              justFound && "draw",
+            )}
+            strokeWidth={3}
+            aria-hidden
+          />
+        )}
+      </button>
+    );
+  },
+);
 
 interface MapTileProps {
   column: number;
@@ -67,6 +76,7 @@ const MapTile = ({ column, row }: MapTileProps) => (
 interface MapViewProps {
   visible: Item[];
   found: Set<string>;
+  justFound: string | null;
   selected: string | null;
   focus: { id: string } | null;
   onSelect: (id: string) => void;
@@ -75,6 +85,7 @@ interface MapViewProps {
 export const MapView = ({
   visible,
   found,
+  justFound,
   selected,
   focus,
   onSelect,
@@ -139,24 +150,38 @@ export const MapView = ({
   useEffect(() => {
     if (!focus) return;
     const element = pane.current!;
-    const node = select(element);
     const { x, y } = placements.get(focus.id)!;
-    node.call(
-      behavior.current!.scaleTo,
-      Math.max(0.9, zoomTransform(element).k),
-    );
-    node.call(behavior.current!.translateTo, x, y, [
-      element.clientWidth / 2,
-      element.clientHeight * 0.28,
-    ]);
+    const k = Math.max(0.9, zoomTransform(element).k);
+    select(element)
+      .transition()
+      .duration(glide)
+      .call(
+        behavior.current!.transform,
+        zoomIdentity
+          .translate(element.clientWidth / 2, element.clientHeight * 0.28)
+          .scale(k)
+          .translate(-x, -y),
+      );
   }, [focus]);
 
   const zoomBy = (factor: number) =>
-    select(pane.current!).call(behavior.current!.scaleBy, factor);
+    select(pane.current!)
+      .transition()
+      .duration(glide / 3)
+      .call(behavior.current!.scaleBy, factor);
   const showAll = () => {
-    const node = select(pane.current!);
-    node.call(behavior.current!.scaleTo, 0);
-    node.call(behavior.current!.translateTo, world.width / 2, world.height / 2);
+    const { clientWidth, clientHeight } = pane.current!;
+    const k = behavior.current!.scaleExtent()[0];
+    select(pane.current!)
+      .transition()
+      .duration(glide)
+      .call(
+        behavior.current!.transform,
+        zoomIdentity
+          .translate(clientWidth / 2, clientHeight / 2)
+          .scale(k)
+          .translate(-world.width / 2, -world.height / 2),
+      );
   };
 
   return (
@@ -194,6 +219,7 @@ export const MapView = ({
               key={item.id}
               item={item}
               found={found.has(item.id)}
+              justFound={justFound === item.id}
               selected={selected === item.id}
               onSelect={onSelect}
             />

@@ -10,14 +10,20 @@ import { GameIcon } from "./game-icon.tsx";
 interface ItemDetailsProps {
   item: Item;
   found: boolean;
+  justFound: boolean;
   onToggle: () => void;
 }
 
-export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => {
+export const ItemDetails = ({
+  item,
+  found,
+  justFound,
+  onToggle,
+}: ItemDetailsProps) => {
   const [showHint, setShowHint] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="relative p-4">
       <div className="flex items-center gap-3">
         <GameIcon icon={item.icon} className="size-14" />
         <div className="min-w-0">
@@ -39,8 +45,17 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => {
           </div>
         </div>
       </div>
-      {showHint && <p className="text-sm">{item.hint}</p>}
-      <div className="flex items-end gap-2">
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
+          showHint ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <p className="min-h-0 overflow-hidden text-sm" inert={!showHint}>
+          <span className="block pt-4 pb-3">{item.hint}</span>
+        </p>
+      </div>
+      <div className="mt-4 flex gap-2">
         <Button
           variant="outline"
           size="lg"
@@ -62,14 +77,19 @@ export const ItemDetails = ({ item, found, onToggle }: ItemDetailsProps) => {
           Guide
         </Button>
         <Button
-          className={cn("ml-auto size-16 rounded-xl", !showHint && "-mt-7")}
+          className={cn(
+            "absolute right-4 bottom-4 size-16 rounded-xl",
+            justFound && "pop",
+          )}
           variant={found ? "secondary" : "default"}
           aria-label="Found"
           aria-pressed={found}
           title={found ? "Mark as missing" : "Mark as found"}
           onClick={onToggle}
         >
-          <Check className={found ? "size-8 text-good" : "size-8"} />
+          <Check
+            className={cn("size-8", found && "text-good", justFound && "draw")}
+          />
         </Button>
       </div>
     </div>
