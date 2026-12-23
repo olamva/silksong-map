@@ -42,6 +42,7 @@ export interface Item {
   stack?: string;
   wish?: string;
   reward?: string;
+  needs?: number;
   percent: number;
   x: number;
   y: number;

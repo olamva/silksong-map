@@ -65,10 +65,18 @@ export const matches = (
 export const resolveFound = (
   items: Item[],
   marked: string[],
-  counts: Record<string, number>,
+  entered: Record<string, number>,
 ) => {
   const found = new Set(marked);
+  const counts = { ...entered };
   const unknown: Record<string, number> = {};
+  for (const wish of items.filter(
+    ({ id, cat }) => cat === "wish" && found.has(id),
+  ))
+    for (const { id, stack } of items.filter((item) => item.wish === wish.id))
+      if (wish.needs && stack)
+        counts[stack] = Math.max(counts[stack] ?? 0, wish.needs);
+      else found.add(id);
   for (const [stack, count] of Object.entries(counts)) {
     const all = items.filter((item) => item.stack === stack);
     const rest = all.filter((item) => !found.has(item.id));
@@ -77,29 +85,35 @@ export const resolveFound = (
     if (left >= rest.length) for (const { id } of rest) found.add(id);
     else unknown[stack] = left;
   }
-  return { found, unknown };
+  return { found, unknown, counts };
 };
 
 export const toggleFound = (
   items: Item[],
   item: Item,
-  { found: marked, counts }: Pick<Progress, "found" | "counts">,
+  { found: marked, counts: entered }: Pick<Progress, "found" | "counts">,
 ) => {
-  const { found } = resolveFound(items, marked, counts);
-  if (!found.has(item.id)) return { found: [...marked, item.id], counts };
-  if (!item.stack || !(item.stack in counts))
-    return { found: marked.filter((id) => id !== item.id), counts };
-  const stack = items.filter(({ stack }) => stack === item.stack);
-  if (stack.some(({ id }) => !found.has(id)))
-    return { found: marked.filter((id) => id !== item.id), counts };
+  const { found, counts } = resolveFound(items, marked, entered);
+  if (!found.has(item.id))
+    return { found: [...marked, item.id], counts: entered };
+  const { stack } = item;
+  const wish = items.find(
+    ({ id, needs }) => id === item.wish && !needs && found.has(id),
+  );
+  const same = items.filter((entry) => stack && entry.stack === stack);
+  const full =
+    stack && stack in counts && same.every(({ id }) => found.has(id));
+  const kept = items.filter(
+    (entry) =>
+      (full && entry.stack === stack) || (wish && entry.wish === wish.id),
+  );
   return {
-    found: [...new Set([...marked, ...stack.map(({ id }) => id)])].filter(
-      (id) => id !== item.id,
+    found: [...new Set([...marked, ...kept.map(({ id }) => id)])].filter(
+      (id) => id !== item.id && id !== wish?.id,
     ),
-    counts: {
-      ...counts,
-      [item.stack]: Math.min(counts[item.stack]!, stack.length - 1),
-    },
+    counts: full
+      ? { ...entered, [stack]: Math.min(counts[stack]!, same.length - 1) }
+      : entered,
   };
 };
 
@@ -132,10 +146,10 @@ export const completion = (
   counted: Item[],
   { found: marked, counts }: Pick<Progress, "found" | "counts">,
 ) => {
-  const { found, unknown } = resolveFound(counted, marked, counts);
+  const resolved = resolveFound(counted, marked, counts);
   const total = gamePercent(counted, everything);
-  const percent = gamePercent(counted, found, unknown);
-  return { found, unknown, total, percent, share: (percent / total) * 100 };
+  const percent = gamePercent(counted, resolved.found, resolved.unknown);
+  return { ...resolved, total, percent, share: (percent / total) * 100 };
 };
 
 export const saveCompletion = (save: Save) =>

@@ -71,10 +71,14 @@ export const App = () => {
     () => all.filter((item) => inGame(item, filters)),
     [all, filters],
   );
-  const { found, unknown, total, percent, share } = useMemo(
-    () => completion(counted, progress),
-    [counted, progress],
-  );
+  const {
+    found,
+    unknown,
+    counts: known,
+    total,
+    percent,
+    share,
+  } = useMemo(() => completion(counted, progress), [counted, progress]);
   const visible = useMemo(
     () => counted.filter((item) => matches(item, filters, found, search)),
     [counted, filters, found, search],
@@ -111,7 +115,7 @@ export const App = () => {
     setProgress(() => next);
     if (item.stack && left) {
       const { stack } = item;
-      const count = counts[stack]!;
+      const count = known[stack]!;
       toast(`${stacks[stack]}: ${count}`, {
         id: "stack",
         description: `${left - 1} not marked yet`,
