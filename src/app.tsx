@@ -41,6 +41,7 @@ export const App = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showList, setShowList] = useState(false);
+  const [justFound, setJustFound] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
 
   const filters = useMemo(
@@ -62,16 +63,19 @@ export const App = () => {
   const selectedItem = all.find((item) => item.id === selected);
   const active = showDetails ? selected : null;
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    setJustFound(found.has(id) ? null : id);
     setFound((ids) =>
       ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id],
     );
+  };
   const changeFilters = (next: Filters) => {
     setFilters(next);
     if (next.steel !== save.steel || next.dlc !== save.dlc)
       saves.setOptions({ steel: next.steel, dlc: next.dlc });
   };
   const show = (id: string) => {
+    setJustFound(null);
     setSelected(id);
     setShowDetails(true);
   };
@@ -84,7 +88,10 @@ export const App = () => {
           saves={saves.live}
           active={save}
           status={saves.status}
-          onSelect={saves.select}
+          onSelect={(id) => {
+            setJustFound(null);
+            saves.select(id);
+          }}
           onAdd={saves.add}
           onRename={saves.rename}
           onRemove={saves.remove}
@@ -151,6 +158,7 @@ export const App = () => {
       key={selectedItem.id}
       item={selectedItem}
       found={found.has(selectedItem.id)}
+      justFound={justFound === selectedItem.id}
       onToggle={() => toggle(selectedItem.id)}
     />
   );
@@ -168,6 +176,7 @@ export const App = () => {
         <MapView
           visible={visible}
           found={found}
+          justFound={justFound}
           selected={active}
           focus={focus}
           onSelect={show}
