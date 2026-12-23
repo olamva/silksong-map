@@ -250,6 +250,20 @@ test("a filter that leaves one item opens its hub", () => {
   assert.deepEqual(fillHubs(one), []);
 });
 
+test("a hub lists a reward only when its wish is filtered out", () => {
+  const masks = (list: typeof items) =>
+    fillHubs(list)
+      .find(({ id }) => id === "hub-1103-1152.2")!
+      .items.filter(({ cat }) => cat === "mask")
+      .map(({ id }) => id);
+  assert.deepEqual(masks(items), []);
+  assert.deepEqual(masks(items.filter(({ cat }) => cat !== "wish")), [
+    "mask-9",
+    "mask-18",
+    "mask-20",
+  ]);
+});
+
 test("each item has its icon file", () => {
   for (const { id, icon } of items)
     assert.ok(existsSync(`public/icons/${icon}.webp`), id);
