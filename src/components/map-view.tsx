@@ -15,16 +15,16 @@ import {
   visibleTiles,
 } from "../layout.ts";
 import { layers, pins } from "../pins.ts";
-import { offsetOf, pinId } from "../placements.ts";
+import { pinId, placeOf } from "../placements.ts";
 import type { Filters, MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
 const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
 
-const placeStyle = (id: string, { x, y }: Point) => {
-  const [dx, dy] = offsetOf(id, { x, y });
-  return { left: x, top: y, "--dx": `${dx}px`, "--dy": `${dy}px` };
+const placeStyle = (id: string, spot: Point) => {
+  const { x, y } = placeOf(id, spot);
+  return { left: x, top: y };
 };
 
 interface MarkerProps {
@@ -239,9 +239,7 @@ export const MapView = ({
     if (!focus) return;
     const element = pane.current!;
     const k = Math.max(0.9, zoomTransform(element).k);
-    const [dx, dy] = offsetOf(focus.id, focus);
-    const x = focus.x + dx * markerScale(k);
-    const y = focus.y + dy * markerScale(k);
+    const { x, y } = placeOf(focus.id, focus);
     select(element)
       .transition()
       .duration(glide)

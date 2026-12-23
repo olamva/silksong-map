@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { groupings } from "../src/groups.ts";
-import { fillHubs, sameSpot } from "../src/hubs.ts";
+import { fillHubs } from "../src/hubs.ts";
 import { categoryIds, items, stacks } from "../src/items.ts";
-import { markerScale, type Point, visibleTiles } from "../src/layout.ts";
-import { pins } from "../src/pins.ts";
-import { offsetOf, pinId } from "../src/placements.ts";
+import { visibleTiles } from "../src/layout.ts";
+import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
   gamePercent,
   inGame,
@@ -199,35 +198,20 @@ test("each stack has a name, and wishes link to items", () => {
   }
 });
 
-test("no marker or pin covers another at any zoom", () => {
-  const hubs = fillHubs(items);
-  const inHub = (spot: Point) => hubs.some((hub) => sameSpot(hub, spot));
-  const spots = [
-    ...hubs.map((hub) => ({ ...hub, size: 40 })),
-    ...items
-      .filter((item) => !inHub(item))
-      .map((item) => ({ ...item, size: 40 })),
-    ...pins
-      .filter(([layer, x, y]) => layer !== "shop" || !inHub({ x, y }))
-      .map((pin) => ({ id: pinId(pin), x: pin[1], y: pin[2], size: 28 })),
-  ];
-  for (const zoom of [0.2, 0.5, 0.7, 0.9, 1, 1.5, 2.5, 4]) {
-    const placed = spots.map(({ id, x, y, size }) => {
-      const [dx, dy] = offsetOf(id, { x, y });
-      const scale = markerScale(zoom);
-      return { id, x: x + dx * scale, y: y + dy * scale, size: size * scale };
-    });
-    placed.forEach((one, index) => {
-      const covered = placed
-        .slice(0, index)
-        .find(
-          (other) =>
-            Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y)) <
-            (one.size + other.size) / 2,
-        );
-      assert.equal(covered, undefined, `${one.id} at ${zoom}: pnpm place`);
-    });
-  }
+test("markers stay near their spots and apart when zoomed in", () => {
+  const placed = spots.map((spot) => ({ ...spot, ...placeOf(spot.id, spot) }));
+  placed.forEach((one, index) => {
+    const { x, y } = spots[index]!;
+    assert.ok(Math.hypot(one.x - x, one.y - y) < 25, `${one.id} is too far`);
+    const covered = placed
+      .slice(0, index)
+      .find(
+        (other) =>
+          Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y)) <
+          (one.size + other.size) / 2 / clearZoom,
+      );
+    assert.equal(covered, undefined, one.id);
+  });
 });
 
 test("the hubs hold every giver, wishwall and shop with 3 or more items", () => {
