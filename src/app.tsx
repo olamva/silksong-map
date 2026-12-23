@@ -17,6 +17,7 @@ import { SettingsMenu } from "./components/settings-menu.tsx";
 import type { Grouping } from "./groups.ts";
 import { fillHubs } from "./hubs.ts";
 import { items, stacks, steelItems } from "./items.ts";
+import type { Point } from "./layout.ts";
 import {
   completion,
   type Filters,
@@ -53,7 +54,7 @@ export const App = () => {
   const [showCounts, setShowCounts] = useState(false);
   const [showSaves, setShowSaves] = useState(false);
   const [justFound, setJustFound] = useState<string | null>(null);
-  const [focus, setFocus] = useState<{ x: number; y: number } | null>(null);
+  const [focus, setFocus] = useState<(Point & { id: string }) | null>(null);
   const cameFromList = useRef(false);
   const listScroll = useRef(0);
 

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { groupings } from "../src/groups.ts";
-import { fillHubs } from "../src/hubs.ts";
+import { fillHubs, sameSpot } from "../src/hubs.ts";
 import { categoryIds, items, stacks } from "../src/items.ts";
-import { overlaps, placeMarkers, visibleTiles } from "../src/layout.ts";
+import { markerScale, type Point, visibleTiles } from "../src/layout.ts";
 import { pins } from "../src/pins.ts";
+import { offsetOf, pinId } from "../src/placements.ts";
 import {
   gamePercent,
   inGame,
@@ -198,24 +199,35 @@ test("each stack has a name, and wishes link to items", () => {
   }
 });
 
-test("no marker, pin or area name covers another at any zoom", () => {
-  const spots = pins.map(([, x, y]) => ({ x, y }));
+test("no marker or pin covers another at any zoom", () => {
   const hubs = fillHubs(items);
-  for (const zoom of [0.3, 0.5, 1, 4]) {
-    const placed = placeMarkers(spots, hubs, items, zoom, 8);
-    const markers = [...placed.pins, ...placed.hubs, ...placed.items];
-    assert.equal(markers.length, pins.length + hubs.length + items.length);
-    markers.forEach((marker, index) => {
-      const others = [...placed.labels, ...markers.slice(0, index)];
-      assert.ok(!others.some((other) => overlaps(marker, other)), `${zoom}`);
+  const inHub = (spot: Point) => hubs.some((hub) => sameSpot(hub, spot));
+  const spots = [
+    ...hubs.map((hub) => ({ ...hub, size: 36 })),
+    ...items
+      .filter((item) => !inHub(item))
+      .map((item) => ({ ...item, size: 32 })),
+    ...pins
+      .filter(([layer, x, y]) => layer !== "shop" || !inHub({ x, y }))
+      .map((pin) => ({ id: pinId(pin), x: pin[1], y: pin[2], size: 22.4 })),
+  ];
+  for (const zoom of [0.2, 1, 1.5, 2.5, 4]) {
+    const placed = spots.map(({ id, x, y, size }) => {
+      const [dx, dy] = offsetOf(id, { x, y });
+      const scale = markerScale(zoom);
+      return { id, x: x + dx * scale, y: y + dy * scale, size: size * scale };
+    });
+    placed.forEach((one, index) => {
+      const covered = placed
+        .slice(0, index)
+        .find(
+          (other) =>
+            Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y)) <
+            (one.size + other.size) / 2,
+        );
+      assert.equal(covered, undefined, `${one.id} at ${zoom}: pnpm place`);
     });
   }
-});
-
-test("a marker with free space stays at its spot", () => {
-  const spot = { x: 100, y: 100 };
-  const [marker] = placeMarkers([], [], [spot], 1, 8).items;
-  assert.deepEqual({ x: marker!.x, y: marker!.y }, spot);
 });
 
 test("the hubs hold every giver, wishwall and shop with 3 or more items", () => {

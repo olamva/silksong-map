@@ -10,27 +10,25 @@ import type { Item } from "../items.ts";
 import {
   labelScale,
   markerScale,
-  placeMarkers,
   type Point,
   tile,
   visibleTiles,
 } from "../layout.ts";
 import { layers, pins } from "../pins.ts";
+import { offsetOf, pinId } from "../placements.ts";
 import type { Filters, MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
 const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
-const smallestMarker = matchMedia("(pointer: coarse)").matches ? 14 : 8;
 
-const levelOf = (zoom: number) => Math.floor(Math.log2(zoom) * 4);
-const placeAt = (pins: Point[], hubs: Point[], items: Point[], level: number) =>
-  placeMarkers(pins, hubs, items, 2 ** (level / 4), smallestMarker);
+const placeStyle = (id: string, { x, y }: Point) => {
+  const [dx, dy] = offsetOf(id, { x, y });
+  return { left: x, top: y, "--dx": `${dx}px`, "--dy": `${dy}px` };
+};
 
 interface MarkerProps {
   item: Item;
-  x: number;
-  y: number;
   found: boolean;
   maybe: boolean;
   justFound: boolean;
@@ -39,16 +37,7 @@ interface MarkerProps {
 }
 
 const Marker = memo(
-  ({
-    item,
-    x,
-    y,
-    found,
-    maybe,
-    justFound,
-    selected,
-    onSelect,
-  }: MarkerProps) => {
+  ({ item, found, maybe, justFound, selected, onSelect }: MarkerProps) => {
     return (
       <button
         tabIndex={-1}
@@ -59,14 +48,14 @@ const Marker = memo(
         data-selected={selected}
         aria-label={item.name}
         title={item.name}
-        style={{ translate: `${x}px ${y}px` }}
+        style={placeStyle(item.id, item)}
         onClick={() => onSelect(item.id)}
       >
         <GameIcon icon={item.icon} className="size-full" />
         {found && (
           <Check
             className={cn(
-              "absolute inset-0 m-auto size-6 text-good",
+              "absolute inset-0 m-auto size-5 text-good",
               justFound && "draw",
             )}
             strokeWidth={3}
@@ -80,21 +69,13 @@ const Marker = memo(
 
 interface HubMarkerProps {
   hub: Hub;
-  x: number;
-  y: number;
   found: Set<string>;
   selected: string | null;
   onSelect: (id: string) => void;
 }
 
-const HubMarker = ({
-  hub: { id, name, icon, items },
-  x,
-  y,
-  found,
-  selected,
-  onSelect,
-}: HubMarkerProps) => {
+const HubMarker = ({ hub, found, selected, onSelect }: HubMarkerProps) => {
+  const { id, name, icon, items } = hub;
   const missing = items.filter((item) => !found.has(item.id)).length;
   return (
     <button
@@ -106,17 +87,17 @@ const HubMarker = ({
       }
       aria-label={`${name}, ${missing} missing`}
       title={name}
-      style={{ translate: `${x}px ${y}px` }}
+      style={placeStyle(id, hub)}
       onClick={() => onSelect(id)}
     >
       <GameIcon icon={icon} className="size-full" />
       {missing ? (
-        <span className="absolute top-0 right-0 min-w-5 rounded-md bg-primary px-1 text-center text-sm leading-5 font-semibold text-primary-foreground tabular-nums">
+        <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[11px] leading-4 font-semibold text-primary-foreground tabular-nums">
           {missing}
         </span>
       ) : (
         <Check
-          className="absolute inset-0 m-auto size-6 text-good"
+          className="absolute inset-0 m-auto size-5 text-good"
           strokeWidth={3}
           aria-hidden
         />
@@ -154,7 +135,7 @@ interface MapViewProps {
   unknown: Record<string, number>;
   justFound: string | null;
   selected: string | null;
-  focus: { x: number; y: number } | null;
+  focus: (Point & { id: string }) | null;
   onSelect: (id: string) => void;
   onHidden: (hidden: Filters["hidden"]) => void;
   onPlace: (x: number, y: number) => void;
@@ -179,7 +160,6 @@ export const MapView = ({
   const behavior = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null);
   const [tiles, setTiles] = useState("");
   const [placing, setPlacing] = useState(false);
-  const [level, setLevel] = useState<number | null>(null);
   const shownHubs = useMemo(
     () => hubs.filter((hub) => visible.some((item) => sameSpot(item, hub))),
     [hubs, visible],
@@ -192,7 +172,10 @@ export const MapView = ({
   const shownPins = useMemo(
     () =>
       pins
-        .map(([layer, x, y, name]) => ({ layer, x, y, name }))
+        .map((pin) => {
+          const [layer, x, y, name] = pin;
+          return { id: pinId(pin), layer, x, y, name };
+        })
         .filter(
           (pin) =>
             !hidden.includes(pin.layer) &&
@@ -203,11 +186,6 @@ export const MapView = ({
         ),
     [hidden, shownHubs],
   );
-  const placed = useMemo(
-    () => (level === null ? null : placeAt(shownPins, shownHubs, loose, level)),
-    [shownPins, shownHubs, loose, level],
-  );
-
   useEffect(() => {
     const element = pane.current!;
     const node = select(element);
@@ -219,9 +197,8 @@ export const MapView = ({
       .on("zoom", ({ transform: { x, y, k } }) => {
         const { style } = layer.current!;
         style.transform = `translate(${x}px, ${y}px) scale(${k})`;
-        style.setProperty("--marker", `${markerScale(k, smallestMarker)}`);
+        style.setProperty("--marker", `${markerScale(k)}`);
         style.setProperty("--label", `${labelScale(k)}`);
-        setLevel(levelOf(k));
         const view = {
           left: -x / k,
           top: -y / k,
@@ -262,11 +239,9 @@ export const MapView = ({
     if (!focus) return;
     const element = pane.current!;
     const k = Math.max(0.9, zoomTransform(element).k);
-    const target = placeAt(shownPins, shownHubs, loose, levelOf(k));
-    const { x, y } =
-      target.hubs[shownHubs.findIndex((hub) => sameSpot(hub, focus))] ??
-      target.items[loose.findIndex((item) => item === focus)] ??
-      focus;
+    const [dx, dy] = offsetOf(focus.id, focus);
+    const x = focus.x + dx * markerScale(k);
+    const y = focus.y + dy * markerScale(k);
     select(element)
       .transition()
       .duration(glide)
@@ -345,51 +320,38 @@ export const MapView = ({
               {areas[id].name}
             </span>
           ))}
-          {placed?.pins.map(({ x, y }, index) => {
-            const pin = shownPins[index]!;
-            return (
-              <span
-                key={`${pin.layer}${pin.x}-${pin.y}`}
-                className="pin"
-                title={pin.name ?? layers[pin.layer].replace(/e?s$/, "")}
-                style={{ translate: `${x}px ${y}px` }}
-              >
-                <GameIcon icon={`pins-${pin.layer}`} className="size-full" />
-              </span>
-            );
-          })}
-          {placed?.hubs.map(({ x, y }, index) => {
-            const hub = shownHubs[index]!;
-            return (
-              <HubMarker
-                key={hub.id}
-                hub={hub}
-                x={x}
-                y={y}
-                found={found}
-                selected={selected}
-                onSelect={onSelect}
-              />
-            );
-          })}
-          {placed?.items.map(({ x, y }, index) => {
-            const item = loose[index]!;
-            return (
-              <Marker
-                key={item.id}
-                item={item}
-                x={x}
-                y={y}
-                maybe={
-                  !found.has(item.id) && !!item.stack && item.stack in unknown
-                }
-                found={found.has(item.id)}
-                justFound={justFound === item.id}
-                selected={selected === item.id}
-                onSelect={onSelect}
-              />
-            );
-          })}
+          {shownPins.map((pin) => (
+            <span
+              key={pin.id}
+              className="pin"
+              title={pin.name ?? layers[pin.layer].replace(/e?s$/, "")}
+              style={placeStyle(pin.id, pin)}
+            >
+              <GameIcon icon={`pins-${pin.layer}`} className="size-full" />
+            </span>
+          ))}
+          {shownHubs.map((hub) => (
+            <HubMarker
+              key={hub.id}
+              hub={hub}
+              found={found}
+              selected={selected}
+              onSelect={onSelect}
+            />
+          ))}
+          {loose.map((item) => (
+            <Marker
+              key={item.id}
+              item={item}
+              maybe={
+                !found.has(item.id) && !!item.stack && item.stack in unknown
+              }
+              found={found.has(item.id)}
+              justFound={justFound === item.id}
+              selected={selected === item.id}
+              onSelect={onSelect}
+            />
+          ))}
           {markers.map(({ id, x, y, icon, note }) => (
             <button
               key={id}
