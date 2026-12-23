@@ -40,4 +40,10 @@ export const fillHubs = (items: Item[]): Hub[] =>
       y,
       items: items.filter((item) => sameSpot(item, { x, y })),
     }))
-    .filter((hub) => hub.items.length > 1);
+    .filter((hub) => hub.items.length > 1)
+    .map((hub) => ({
+      ...hub,
+      items: hub.items.filter(
+        ({ id }) => !hub.items.some(({ gives }) => gives === id),
+      ),
+    }));

@@ -70,7 +70,7 @@ const Marker = memo(
 interface HubMarkerProps {
   hub: Hub;
   found: Set<string>;
-  selected: string | null;
+  selected: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -82,9 +82,7 @@ const HubMarker = ({ hub, found, selected, onSelect }: HubMarkerProps) => {
       tabIndex={-1}
       className="marker hub"
       data-found={!missing}
-      data-selected={
-        selected === id || items.some((item) => item.id === selected)
-      }
+      data-selected={selected}
       aria-label={`${name}, ${missing} missing`}
       title={name}
       style={placeStyle(id, hub)}
@@ -135,6 +133,7 @@ interface MapViewProps {
   unknown: Record<string, number>;
   justFound: string | null;
   selected: string | null;
+  itemHub: Hub | undefined;
   focus: (Point & { id: string }) | null;
   onSelect: (id: string) => void;
   onHidden: (hidden: Filters["hidden"]) => void;
@@ -150,6 +149,7 @@ export const MapView = ({
   unknown,
   justFound,
   selected,
+  itemHub,
   focus,
   onSelect,
   onHidden,
@@ -335,7 +335,7 @@ export const MapView = ({
               key={hub.id}
               hub={hub}
               found={found}
-              selected={selected}
+              selected={selected === hub.id || (!!selected && hub === itemHub)}
               onSelect={onSelect}
             />
           ))}

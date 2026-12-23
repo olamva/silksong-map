@@ -15,7 +15,7 @@ import { SaveScreen } from "./components/save-screen.tsx";
 import { SaveSummary } from "./components/save-summary.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import type { Grouping } from "./groups.ts";
-import { fillHubs } from "./hubs.ts";
+import { fillHubs, sameSpot } from "./hubs.ts";
 import { items, stacks, steelItems } from "./items.ts";
 import type { Point } from "./layout.ts";
 import {
@@ -102,9 +102,8 @@ export const App = () => {
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
   const selectedHub = hubs.find((hub) => hub.id === selected);
-  const itemHub = hubs.find((hub) =>
-    hub.items.some((item) => item.id === selected),
-  );
+  const itemHub =
+    selectedItem && hubs.find((hub) => sameSpot(hub, selectedItem));
 
   const changeFilters = (next: Filters) => {
     setFilters(next);
@@ -296,6 +295,7 @@ export const App = () => {
           unknown={unknown}
           justFound={justFound}
           selected={active}
+          itemHub={itemHub}
           focus={focus}
           onSelect={(id) => {
             cameFromList.current = false;
