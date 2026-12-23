@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import { world } from "../src/areas.ts";
 import { groupings } from "../src/groups.ts";
 import { categoryIds, items, stacks } from "../src/items.ts";
-import { placeMarkers, visibleTiles } from "../src/layout.ts";
+import { overlaps, placeMarkers, visibleTiles } from "../src/layout.ts";
+import { pins } from "../src/pins.ts";
 import {
   gamePercent,
   inGame,
@@ -143,17 +143,23 @@ test("each stack has a name, and wishes link to items", () => {
   }
 });
 
-test("items at the same spot get separate cells near that spot", () => {
-  const placed = placeMarkers(items);
-  const cells = new Set(
-    [...placed.values()].map((cell) => Object.values(cell).join()),
-  );
-  assert.equal(cells.size, items.length);
-  for (const item of items) {
-    const { x, y } = placed.get(item.id)!;
-    assert.ok(Math.hypot(x - item.x, y - item.y) < 9, item.id);
-    assert.ok(x > 0 && x < world.width && y > 0 && y < world.height, item.id);
+test("no marker, pin or area name covers another at any zoom", () => {
+  const spots = pins.map(([, x, y]) => ({ x, y }));
+  for (const zoom of [0.3, 0.5, 1, 4]) {
+    const placed = placeMarkers(spots, items, zoom, 8);
+    const markers = [...placed.pins, ...placed.items];
+    assert.equal(markers.length, pins.length + items.length);
+    markers.forEach((marker, index) => {
+      const others = [...placed.labels, ...markers.slice(0, index)];
+      assert.ok(!others.some((other) => overlaps(marker, other)), `${zoom}`);
+    });
   }
+});
+
+test("a marker with free space stays at its spot", () => {
+  const spot = { x: 100, y: 100 };
+  const [marker] = placeMarkers([], [spot], 1, 8).items;
+  assert.deepEqual({ x: marker!.x, y: marker!.y }, spot);
 });
 
 test("each item has its icon file", () => {
