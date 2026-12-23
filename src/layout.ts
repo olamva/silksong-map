@@ -65,6 +65,7 @@ export const labelScale = (zoom: number) =>
 
 export const placeMarkers = (
   pins: Point[],
+  hubs: Point[],
   items: Point[],
   zoom: number,
   smallest: number,
@@ -84,13 +85,19 @@ export const placeMarkers = (
     height: 24 * label,
   }));
   const placed = spread(
-    [...pins.map(square(marker * 0.7)), ...items.map(square(marker))],
+    [
+      ...pins.map(square(marker * 0.7)),
+      ...hubs.map(square(marker * 1.2)),
+      ...items.map(square(marker)),
+    ],
     labels,
   );
+  const loose = pins.length + hubs.length;
   return {
     labels,
     pins: placed.slice(0, pins.length),
-    items: placed.slice(pins.length),
+    hubs: placed.slice(pins.length, loose),
+    items: placed.slice(loose),
   };
 };
 

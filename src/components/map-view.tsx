@@ -5,6 +5,7 @@ import { zoom, type ZoomBehavior, zoomIdentity, zoomTransform } from "d3-zoom";
 import { Check } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { areaIds, areas, world } from "../areas.ts";
+import { type Hub, sameSpot } from "../hubs.ts";
 import type { Item } from "../items.ts";
 import {
   labelScale,
@@ -23,8 +24,8 @@ const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
 const smallestMarker = matchMedia("(pointer: coarse)").matches ? 14 : 8;
 
 const levelOf = (zoom: number) => Math.floor(Math.log2(zoom) * 4);
-const placeAt = (pins: Point[], items: Point[], level: number) =>
-  placeMarkers(pins, items, 2 ** (level / 4), smallestMarker);
+const placeAt = (pins: Point[], hubs: Point[], items: Point[], level: number) =>
+  placeMarkers(pins, hubs, items, 2 ** (level / 4), smallestMarker);
 
 interface MarkerProps {
   item: Item;
@@ -77,6 +78,53 @@ const Marker = memo(
   },
 );
 
+interface HubMarkerProps {
+  hub: Hub;
+  x: number;
+  y: number;
+  found: Set<string>;
+  selected: string | null;
+  onSelect: (id: string) => void;
+}
+
+const HubMarker = ({
+  hub: { id, name, icon, items },
+  x,
+  y,
+  found,
+  selected,
+  onSelect,
+}: HubMarkerProps) => {
+  const missing = items.filter((item) => !found.has(item.id)).length;
+  return (
+    <button
+      tabIndex={-1}
+      className="marker hub"
+      data-found={!missing}
+      data-selected={
+        selected === id || items.some((item) => item.id === selected)
+      }
+      aria-label={`${name}, ${missing} missing`}
+      title={name}
+      style={{ translate: `${x}px ${y}px` }}
+      onClick={() => onSelect(id)}
+    >
+      <GameIcon icon={icon} className="size-full" />
+      {missing ? (
+        <span className="absolute top-0 right-0 min-w-5 rounded-md bg-primary px-1 text-center text-sm leading-5 font-semibold text-primary-foreground tabular-nums">
+          {missing}
+        </span>
+      ) : (
+        <Check
+          className="absolute inset-0 m-auto size-6 text-good"
+          strokeWidth={3}
+          aria-hidden
+        />
+      )}
+    </button>
+  );
+};
+
 interface MapTileProps {
   column: number;
   row: number;
@@ -99,6 +147,7 @@ const MapTile = ({ column, row }: MapTileProps) => (
 
 interface MapViewProps {
   visible: Item[];
+  hubs: Hub[];
   markers: MapMarker[];
   hidden: Filters["hidden"];
   found: Set<string>;
@@ -113,6 +162,7 @@ interface MapViewProps {
 
 export const MapView = ({
   visible,
+  hubs,
   markers,
   hidden,
   found,
@@ -130,16 +180,32 @@ export const MapView = ({
   const [tiles, setTiles] = useState("");
   const [placing, setPlacing] = useState(false);
   const [level, setLevel] = useState<number | null>(null);
+  const shownHubs = useMemo(
+    () => hubs.filter((hub) => visible.some((item) => sameSpot(item, hub))),
+    [hubs, visible],
+  );
+  const loose = useMemo(
+    () =>
+      visible.filter((item) => !shownHubs.some((hub) => sameSpot(item, hub))),
+    [visible, shownHubs],
+  );
   const shownPins = useMemo(
     () =>
       pins
-        .filter(([layer]) => !hidden.includes(layer))
-        .map(([layer, x, y, name]) => ({ layer, x, y, name })),
-    [hidden],
+        .map(([layer, x, y, name]) => ({ layer, x, y, name }))
+        .filter(
+          (pin) =>
+            !hidden.includes(pin.layer) &&
+            !(
+              pin.layer === "shop" &&
+              shownHubs.some((hub) => sameSpot(pin, hub))
+            ),
+        ),
+    [hidden, shownHubs],
   );
   const placed = useMemo(
-    () => (level === null ? null : placeAt(shownPins, visible, level)),
-    [shownPins, visible, level],
+    () => (level === null ? null : placeAt(shownPins, shownHubs, loose, level)),
+    [shownPins, shownHubs, loose, level],
   );
 
   useEffect(() => {
@@ -196,9 +262,11 @@ export const MapView = ({
     if (!focus) return;
     const element = pane.current!;
     const k = Math.max(0.9, zoomTransform(element).k);
-    const index = visible.findIndex((item) => item === focus);
+    const target = placeAt(shownPins, shownHubs, loose, levelOf(k));
     const { x, y } =
-      placeAt(shownPins, visible, levelOf(k)).items[index] ?? focus;
+      target.hubs[shownHubs.findIndex((hub) => sameSpot(hub, focus))] ??
+      target.items[loose.findIndex((item) => item === focus)] ??
+      focus;
     select(element)
       .transition()
       .duration(glide)
@@ -290,8 +358,22 @@ export const MapView = ({
               </span>
             );
           })}
+          {placed?.hubs.map(({ x, y }, index) => {
+            const hub = shownHubs[index]!;
+            return (
+              <HubMarker
+                key={hub.id}
+                hub={hub}
+                x={x}
+                y={y}
+                found={found}
+                selected={selected}
+                onSelect={onSelect}
+              />
+            );
+          })}
           {placed?.items.map(({ x, y }, index) => {
-            const item = visible[index]!;
+            const item = loose[index]!;
             return (
               <Marker
                 key={item.id}

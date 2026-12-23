@@ -1,12 +1,11 @@
 import { cn } from "cn";
 import { MapPin } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { type Grouping, groupings } from "../groups.ts";
 import type { Item } from "../items.ts";
 import type { MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
+import { ItemRow } from "./item-row.tsx";
 
 interface SectionProps {
   name: string;
@@ -96,49 +95,19 @@ export const ItemList = ({
             count={`${have}/${all.length}`}
           >
             {rows.map((item) => (
-              <li
+              <ItemRow
                 key={item.id}
-                className={cn(
-                  "flex items-center rounded-md hover:bg-accent",
-                  selected === item.id && "bg-accent",
-                )}
-              >
-                <label className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 pl-2.5 text-sm pointer-coarse:h-11">
-                  <Checkbox
-                    aria-label={`Found: ${item.name}`}
-                    checked={found.has(item.id)}
-                    onCheckedChange={() => onToggle(item.id)}
-                  />
-                  <GameIcon icon={item.icon} className="size-7" />
-                  <span
-                    className={cn(
-                      "truncate",
-                      found.has(item.id) &&
-                        "text-muted-foreground line-through",
-                    )}
-                  >
-                    {item.name}
-                  </span>
-                  {item.stack && unknown[item.stack] && !found.has(item.id) && (
-                    <span
-                      className="text-muted-foreground"
-                      title="You may have this one"
-                    >
-                      ?
-                    </span>
-                  )}
-                </label>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground pointer-coarse:size-11"
-                  aria-label={`Show on map: ${item.name}`}
-                  title="Show on map"
-                  onClick={() => onShow(item.id)}
-                >
-                  <MapPin />
-                </Button>
-              </li>
+                item={item}
+                found={found.has(item.id)}
+                maybe={
+                  !found.has(item.id) && !!item.stack && item.stack in unknown
+                }
+                selected={selected === item.id}
+                action="Show on map"
+                actionIcon={<MapPin />}
+                onToggle={onToggle}
+                onAction={onShow}
+              />
             ))}
           </Section>
         );

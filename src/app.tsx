@@ -1,4 +1,4 @@
-import { List, X } from "lucide-react";
+import { ChevronLeft, List, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast, Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CountsDialog } from "./components/counts-dialog.tsx";
 import { FilterPanel } from "./components/filter-panel.tsx";
+import { HubDetails } from "./components/hub-details.tsx";
 import { ItemDetails } from "./components/item-details.tsx";
 import { ItemList } from "./components/item-list.tsx";
 import { MapView } from "./components/map-view.tsx";
@@ -14,6 +15,7 @@ import { SaveScreen } from "./components/save-screen.tsx";
 import { SaveSummary } from "./components/save-summary.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import type { Grouping } from "./groups.ts";
+import { fillHubs } from "./hubs.ts";
 import { items, stacks, steelItems } from "./items.ts";
 import {
   completion,
@@ -82,6 +84,15 @@ export const App = () => {
     () => counted.filter((item) => matches(item, filters, found, search)),
     [counted, filters, found, search],
   );
+  const hubs = useMemo(
+    () =>
+      fillHubs(
+        counted.filter((item) =>
+          matches(item, { ...filters, status: "all" }, found, search),
+        ),
+      ),
+    [counted, filters, found, search],
+  );
   const active = showDetails ? selected : null;
   const listedMarkers = markers.filter(({ note }) =>
     note.toLowerCase().includes(search.trim().toLowerCase()),
@@ -89,6 +100,10 @@ export const App = () => {
   const max = maxPercent(counted, filters, found, unknown);
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
+  const selectedHub = hubs.find((hub) => hub.id === selected);
+  const itemHub = hubs.find((hub) =>
+    hub.items.some((item) => item.id === selected),
+  );
 
   const changeFilters = (next: Filters) => {
     setFilters(next);
@@ -226,19 +241,40 @@ export const App = () => {
         closeDetails();
       }}
     />
+  ) : selectedHub ? (
+    <HubDetails
+      key={selectedHub.id}
+      hub={selectedHub}
+      found={found}
+      unknown={unknown}
+      onToggle={toggle}
+      onShow={show}
+    />
   ) : (
     selectedItem && (
-      <ItemDetails
-        key={selectedItem.id}
-        item={selectedItem}
-        found={found}
-        justFound={justFound === selectedItem.id}
-        onToggle={() => toggle(selectedItem.id)}
-        onShow={showOnMap}
-      />
+      <>
+        {itemHub && (
+          <Button
+            variant="ghost"
+            className="mt-2 -mb-2 ml-2 pointer-coarse:h-11"
+            onClick={() => show(itemHub.id)}
+          >
+            <ChevronLeft aria-hidden />
+            {itemHub.name}
+          </Button>
+        )}
+        <ItemDetails
+          key={selectedItem.id}
+          item={selectedItem}
+          found={found}
+          justFound={justFound === selectedItem.id}
+          onToggle={() => toggle(selectedItem.id)}
+          onShow={showOnMap}
+        />
+      </>
     )
   );
-  const detailsName = selectedItem?.name ?? "Marker";
+  const detailsName = selectedHub?.name ?? selectedItem?.name ?? "Marker";
 
   return (
     <div
@@ -252,6 +288,7 @@ export const App = () => {
       <main className="relative min-h-0 min-w-0 flex-1">
         <MapView
           visible={visible}
+          hubs={hubs}
           markers={markers}
           hidden={filters.hidden}
           found={found}

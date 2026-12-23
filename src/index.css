@@ -91,6 +91,12 @@
       @apply z-20 outline-3 outline-foreground;
     }
   }
+  .hub {
+    @apply size-12 rounded-xl;
+    img {
+      @apply brightness-150;
+    }
+  }
   .marker[data-maybe="true"] {
     @apply border-dashed border-foreground/60;
   }
