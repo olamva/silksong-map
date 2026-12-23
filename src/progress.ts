@@ -1,6 +1,7 @@
 import type { AreaId } from "./areas.ts";
-import type { Category, Item } from "./items.ts";
+import { type Category, type Item, items } from "./items.ts";
 import type { Layer } from "./pins.ts";
+import { progressOf, type Save } from "./saves.ts";
 
 export type Status = "all" | "missing" | "found";
 
@@ -139,6 +140,24 @@ export const gamePercent = (
     0,
   );
 };
+
+const everything = new Set(items.map((item) => item.id));
+
+export const completion = (
+  counted: Item[],
+  { found: marked, counts }: Pick<Progress, "found" | "counts">,
+) => {
+  const resolved = resolveFound(counted, marked, counts);
+  const total = gamePercent(counted, everything);
+  const percent = gamePercent(counted, resolved.found, resolved.unknown);
+  return { ...resolved, total, percent, share: (percent / total) * 100 };
+};
+
+export const saveCompletion = (save: Save) =>
+  completion(
+    items.filter((item) => inGame(item, save)),
+    progressOf(save),
+  );
 
 const isMarker = (value: MapMarker) =>
   typeof value?.id === "string" &&

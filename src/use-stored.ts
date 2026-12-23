@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 
-const read = <T>(key: string, initial: T): T => {
+export const read = <T>(key: string, initial: T | (() => T)): T => {
+  const fallback = () =>
+    initial instanceof Function ? initial() : (initial as T);
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") ?? initial;
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback();
   } catch {
-    return initial;
+    return fallback();
   }
 };
 
-export const useStored = <T>(key: string, initial: T) => {
+export const useStored = <T>(key: string, initial: T | (() => T)) => {
   const [value, setValue] = useState(() => read(key, initial));
   useEffect(() => {
     try {
