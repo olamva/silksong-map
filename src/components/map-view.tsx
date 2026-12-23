@@ -55,7 +55,7 @@ const Marker = memo(
         {found && (
           <Check
             className={cn(
-              "absolute inset-0 m-auto size-5 text-good",
+              "absolute inset-0 m-auto size-6 text-good",
               justFound && "draw",
             )}
             strokeWidth={3}
@@ -92,12 +92,12 @@ const HubMarker = ({ hub, found, selected, onSelect }: HubMarkerProps) => {
     >
       <GameIcon icon={icon} className="size-full" />
       {missing ? (
-        <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[11px] leading-4 font-semibold text-primary-foreground tabular-nums">
+        <span className="absolute -top-1 -right-1 min-w-4 rounded-full bg-primary px-1 text-center text-xs leading-4 font-semibold text-primary-foreground tabular-nums">
           {missing}
         </span>
       ) : (
         <Check
-          className="absolute inset-0 m-auto size-5 text-good"
+          className="absolute inset-0 m-auto size-6 text-good"
           strokeWidth={3}
           aria-hidden
         />

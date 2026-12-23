@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { areaIds, areas } from "../src/areas.ts";
 import { fillHubs, sameSpot } from "../src/hubs.ts";
 import { items } from "../src/items.ts";
+import { markerScale } from "../src/layout.ts";
 import { pins } from "../src/pins.ts";
 import { pinId } from "../src/placements.ts";
 
@@ -61,15 +62,18 @@ const nearestFree = (target: Box, others: Box[]) => {
 const hubs = fillHubs(items);
 const inHub = (spot: { x: number; y: number }) =>
   hubs.some((hub) => sameSpot(hub, spot));
+const maxScale = markerScale(0);
 const names = areaIds.map((id) =>
   box(id, areas[id], areas[id].name.length * 12, 28),
 );
 let order = [
-  ...hubs.map((hub) => box(hub.id, hub, 40)),
+  ...hubs.map((hub) => box(hub.id, hub, 44 * maxScale)),
   ...pins
     .filter(([layer, x, y]) => layer !== "shop" || !inHub({ x, y }))
-    .map((pin) => box(pinId(pin), { x: pin[1], y: pin[2] }, 24)),
-  ...items.filter((item) => !inHub(item)).map((item) => box(item.id, item, 34)),
+    .map((pin) => box(pinId(pin), { x: pin[1], y: pin[2] }, 30 * maxScale)),
+  ...items
+    .filter((item) => !inHub(item))
+    .map((item) => box(item.id, item, 42 * maxScale)),
 ];
 
 const drift = ({ x, y, spotX, spotY }: Box) => Math.hypot(x - spotX, y - spotY);
@@ -114,7 +118,10 @@ writeFileSync(
       placed
         .map(({ id, x, y, spotX, spotY }) => [
           id,
-          [+(x - spotX).toFixed(2), +(y - spotY).toFixed(2)],
+          [
+            +((x - spotX) / maxScale).toFixed(2),
+            +((y - spotY) / maxScale).toFixed(2),
+          ],
         ])
         .toSorted(([a], [b]) => (a! < b! ? -1 : 1)),
     ),
