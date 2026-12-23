@@ -203,15 +203,15 @@ test("no marker or pin covers another at any zoom", () => {
   const hubs = fillHubs(items);
   const inHub = (spot: Point) => hubs.some((hub) => sameSpot(hub, spot));
   const spots = [
-    ...hubs.map((hub) => ({ ...hub, size: 36 })),
+    ...hubs.map((hub) => ({ ...hub, size: 40 })),
     ...items
       .filter((item) => !inHub(item))
-      .map((item) => ({ ...item, size: 32 })),
+      .map((item) => ({ ...item, size: 40 })),
     ...pins
       .filter(([layer, x, y]) => layer !== "shop" || !inHub({ x, y }))
-      .map((pin) => ({ id: pinId(pin), x: pin[1], y: pin[2], size: 22.4 })),
+      .map((pin) => ({ id: pinId(pin), x: pin[1], y: pin[2], size: 28 })),
   ];
-  for (const zoom of [0.2, 1, 1.5, 2.5, 4]) {
+  for (const zoom of [0.2, 0.5, 0.7, 0.9, 1, 1.5, 2.5, 4]) {
     const placed = spots.map(({ id, x, y, size }) => {
       const [dx, dy] = offsetOf(id, { x, y });
       const scale = markerScale(zoom);

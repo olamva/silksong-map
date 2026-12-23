@@ -3,7 +3,10 @@ export interface Point {
   y: number;
 }
 
-export const markerScale = (zoom: number) => 1 / Math.max(zoom, 1);
+export const markerScale = (zoom: number) => {
+  const near = Math.max(zoom, 0.7);
+  return Math.min(40, 8 + near * 34) / 40 / near;
+};
 
 export const labelScale = (zoom: number) =>
   Math.min(1.25, 0.6 + zoom * 0.5) / zoom;
