@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { BookOpen, Check, Lightbulb } from "lucide-react";
+import { BookOpen, Check, ExternalLink, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -155,6 +155,10 @@ export const ItemDetails = ({
         >
           <BookOpen aria-hidden />
           Guide
+          <ExternalLink
+            aria-label="(opens in a new tab)"
+            className="size-3.5 text-muted-foreground"
+          />
         </Button>
         <Button
           className={cn(
