@@ -15,6 +15,12 @@ export const categories = {
   flea: { name: "Lost Fleas", icon: "pieces-flea" },
   locket: { name: "Memory Lockets", icon: "items-memory-locket" },
   metal: { name: "Craftmetal", icon: "items-craftmetal" },
+  relic: { name: "Relics", icon: "extras-weaver-effigy" },
+  memento: { name: "Mementos", icon: "extras-craw-memento" },
+  key: { name: "Key Items", icon: "items-simple-key" },
+  silkeater: { name: "Silkeaters", icon: "extras-silkeater" },
+  quest: { name: "Quest Items", icon: "extras-mossberry" },
+  wish: { name: "Wishes", icon: "wishes-wayfarer" },
 };
 
 export type Category = keyof typeof categories;
@@ -33,6 +39,9 @@ export interface Item {
   steel?: boolean;
   steelName?: string;
   steelIcon?: string;
+  stack?: string;
+  wish?: string;
+  reward?: string;
   percent: number;
   x: number;
   y: number;
@@ -49,4 +58,33 @@ export const steelItems = items.map((item) => ({
   icon: item.steelIcon ?? item.icon,
 }));
 
-export const extras: Category[] = ["boss", "flea", "locket", "metal"];
+export const categoryGroups: Record<string, Category[]> = {
+  "Adds percent": categoryIds.slice(0, categoryIds.indexOf("boss")),
+  Collectibles: [
+    "flea",
+    "locket",
+    "metal",
+    "relic",
+    "memento",
+    "key",
+    "silkeater",
+  ],
+  "Quests and bosses": ["wish", "quest", "boss"],
+};
+
+export const stacks: Record<string, string> = {
+  "mask-shard": "Mask Shards",
+  "spool-fragment": "Spool Fragments",
+  "memory-locket": "Memory Lockets",
+  "lost-flea": "Lost Fleas",
+  craftmetal: "Craftmetal",
+  "pale-oil": "Pale Oil",
+  "simple-key": "Simple Keys",
+  silkeater: "Silkeaters",
+  mossberry: "Mossberries",
+  "pollip-heart": "Pollip Hearts",
+  flintgem: "Flintgems",
+  plasmium: "Plasmium",
+  "groll-egg": "Groll Eggs",
+  "squib-jig": "Squib Jigs",
+};

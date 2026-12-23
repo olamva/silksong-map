@@ -13,6 +13,9 @@ The app needs no secret files.
 `src/items.json` holds each item with its area, Act, position, icon, hint and guide link.
 The item list comes from [silksongchecklists.com](https://www.silksongchecklists.com). The hints come from the [Hollow Knight Wiki](https://hollowknight.wiki) and the linked guides.
 The list also has 3 Memory Lockets and 5 bosses from Sea of Sorrow, and the 30 lost Fleas.
+Relics, mementos, keys, quest items and wishes add no percent.
+`stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish.
+`src/pins.json` holds the benches, Bellways, Ventricas, Seaswimmers and shops.
 
 The map images, icons and positions come from the game files. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) names the sources.
 `act` is the first Act in which the item is available.

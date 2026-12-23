@@ -1,4 +1,4 @@
-import { Download, Settings2, Upload } from "lucide-react";
+import { Download, ListOrdered, Settings2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { items } from "../items.ts";
-import { type Filters, parseProgress } from "../progress.ts";
+import { type Filters, parseProgress, type Progress } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 const credits = {
@@ -35,9 +35,9 @@ const credits = {
   "Silksong 107% Map": "https://github.com/mrtinotano/SilksongCompletionMap",
 };
 
-const save = (found: string[]) => {
+const save = (progress: Progress) => {
   const url = URL.createObjectURL(
-    new Blob([JSON.stringify({ found }, null, 2)], {
+    new Blob([JSON.stringify(progress, null, 2)], {
       type: "application/json",
     }),
   );
@@ -50,32 +50,40 @@ const save = (found: string[]) => {
 
 interface SettingsMenuProps {
   filters: Filters;
-  found: string[];
+  progress: Progress;
   onFilters: (filters: Filters) => void;
-  onReplace: (found: string[]) => void;
+  onReplace: (progress: Progress) => void;
+  onCounts: () => void;
 }
 
 export const SettingsMenu = ({
   filters,
-  found,
+  progress,
   onFilters,
   onReplace,
+  onCounts,
 }: SettingsMenuProps) => {
   const picker = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<string[] | null>(null);
+  const [pending, setPending] = useState<Progress | null>(null);
+  const [open, setOpen] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
 
-  const replace = (ids: string[]) => {
-    onReplace(ids);
+  const replace = (next: Progress) => {
+    onReplace(next);
     setPending(null);
-    toast.success(`${ids.length} items imported`);
+    toast.success("Progress imported");
   };
   const load = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const ids = parseProgress(await file.text(), items);
-      if (found.length) setPending(ids);
-      else replace(ids);
+      const next = parseProgress(await file.text(), items);
+      if (
+        progress.found.length ||
+        progress.markers.length ||
+        Object.keys(progress.counts).length
+      )
+        setPending(next);
+      else replace(next);
     } catch {
       toast.error("This is not a progress file");
     }
@@ -83,7 +91,7 @@ export const SettingsMenu = ({
 
   return (
     <>
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <Button
@@ -117,11 +125,22 @@ export const SettingsMenu = ({
               onCheckedChange={(steel) => onFilters({ ...filters, steel })}
             />
           </label>
+          <Button
+            variant="outline"
+            className="mt-2 pointer-coarse:h-11"
+            onClick={() => {
+              setOpen(false);
+              onCounts();
+            }}
+          >
+            <ListOrdered aria-hidden />
+            Enter counts
+          </Button>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button
               variant="outline"
               className="pointer-coarse:h-11"
-              onClick={() => save(found)}
+              onClick={() => save(progress)}
             >
               <Download aria-hidden />
               Export
@@ -188,8 +207,10 @@ export const SettingsMenu = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Replace your progress?</AlertDialogTitle>
             <AlertDialogDescription>
-              {found.length} found items become {pending?.length ?? 0}. You
-              cannot undo this.
+              {progress.found.length} found items become{" "}
+              {pending?.found.length ?? 0}, and {progress.markers.length}{" "}
+              markers become {pending?.markers.length ?? 0}. You cannot undo
+              this.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
