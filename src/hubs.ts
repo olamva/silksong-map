@@ -18,6 +18,7 @@ const places: [string, string, number, number][] = [
   ["Pebb", "pins-shop", 619.9, 1381.4],
   ["Forge Daughter", "pins-shop", 1438.9, 1425.7],
   ["Mort", "pins-shop", 1848.6, 1295.3],
+  ["Mottled Skarr", "pins-shop", 1436.2, 1216.1],
   ["Squill", "pins-shop", 2329.6, 809.6],
 ];
 
