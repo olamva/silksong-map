@@ -19,6 +19,9 @@ export const isTab = (place: Place): place is Tab =>
 export const isArea = (place: string): place is AreaId =>
   Object.hasOwn(areas, place);
 
+export const tabOf = (place: Place): Tab =>
+  place === "area" || isArea(place) ? "area" : "type";
+
 export const isPlace = (place: string): place is Place =>
   ["type", "area", "marker"].includes(place) ||
   isArea(place) ||

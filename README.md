@@ -22,6 +22,12 @@ Production needs these variables in Vercel:
 Apply each file in `migrations/` to the Neon database once.
 The database stores a hash of the Google account ID, and no name or email address.
 
+## Links
+
+The URL holds the Act, the filters, the hidden layers, the place, the search and the open item. A link shows the same screen to each person, but not the found items.
+A URL without `act` uses the last filters of the browser. A link does not change the filters or the save of the person who opens it.
+Back and forward move between places and items, and keep the filters.
+
 ## Data
 
 `src/items.json` holds each item with its area, Act, position, icon, hint and guide link.

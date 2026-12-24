@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Check, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,13 +29,16 @@ export const LayersMenu = ({
         <Button
           variant="outline"
           size="icon-lg"
-          className={className}
+          className={cn("relative", className)}
           aria-label="Layers"
           title="Layers"
         />
       }
     >
       <Layers />
+      {available.some((id) => hidden.includes(id)) && (
+        <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
+      )}
     </PopoverTrigger>
     <PopoverContent side="left" align="start" className="w-60 gap-0 p-2">
       {available.map((id) => (

@@ -10,14 +10,16 @@ export const read = <T>(key: string, initial: T | (() => T)): T => {
   }
 };
 
+export const write = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(error);
+  }
+};
+
 export const useStored = <T>(key: string, initial: T | (() => T)) => {
   const [value, setValue] = useState(() => read(key, initial));
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-      console.error(error);
-    }
-  }, [key, value]);
+  useEffect(() => write(key, value), [key, value]);
   return [value, setValue] as const;
 };
