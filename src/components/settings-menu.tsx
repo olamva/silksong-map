@@ -54,7 +54,7 @@ export const SettingsMenu = ({
         <ActToggle act={options.act} onAct={onAct} />
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
           <Percent className="size-7 p-0.5" aria-hidden />
-          Adds percent
+          Adds % only
           <Switch
             className="ml-auto"
             checked={percentOnly}
