@@ -1,5 +1,10 @@
 import { ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { GameIcon } from "./game-icon.tsx";
 
@@ -54,12 +59,35 @@ export const SaveSummary = ({
       </button>
       {children}
     </div>
-    <Progress aria-label="Completion" className="relative mt-1" value={share}>
-      <span
-        className="absolute inset-y-0 left-0 z-10 rounded-full bg-primary/30 transition-all"
-        style={{ width: `${(max / total) * 100}%` }}
-        hidden={max === total}
-      />
-    </Progress>
+    <div className="relative mt-1">
+      <Progress aria-label="Completion" value={share} />
+      {max < total && (
+        <Popover>
+          <PopoverTrigger
+            openOnHover
+            delay={0}
+            aria-label={`Max ${max}%`}
+            className="group absolute inset-x-0 -inset-y-1 outline-none after:absolute after:inset-x-0 after:top-full after:h-3"
+          >
+            <span
+              className="absolute top-1 left-0 h-1 rounded-full bg-primary/30 transition-all"
+              style={{ width: `${(max / total) * 100}%` }}
+            />
+            <span
+              className="absolute top-0 h-3 w-0.5 -translate-x-1/2 rounded-full bg-muted-foreground transition-all group-hover:bg-foreground group-focus-visible:ring-3 group-focus-visible:ring-ring/50 group-aria-expanded:bg-foreground"
+              style={{ left: `${(max / total) * 100}%` }}
+            />
+          </PopoverTrigger>
+          <PopoverContent
+            initialFocus={false}
+            alignOffset={({ anchor }) => anchor.width * (max / total - 0.5)}
+            className="w-auto flex-row gap-1.5 px-2 py-1.5 whitespace-nowrap text-muted-foreground tabular-nums"
+          >
+            Max
+            <span className="font-medium text-foreground">{max}%</span>
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
   </header>
 );
