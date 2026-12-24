@@ -8,6 +8,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { groupName, isTab, type Place, type Tab } from "../places.ts";
+import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
 
 const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
@@ -15,6 +16,7 @@ const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
 interface FilterPanelProps {
   place: Place;
   missing: number;
+  rosaries: number | null;
   search: string;
   onTab: (tab: Tab) => void;
   onBack: () => void;
@@ -25,6 +27,7 @@ interface FilterPanelProps {
 export const FilterPanel = ({
   place,
   missing,
+  rosaries,
   search,
   onTab,
   onBack,
@@ -77,6 +80,15 @@ export const FilterPanel = ({
           {missing || ""}
         </span>
       </Button>
+    )}
+    {rosaries !== null && (
+      <p className="flex h-7 items-center gap-1.5 text-sm md:max-lg:col-span-2">
+        <span className="text-muted-foreground">Rosaries needed</span>
+        <GameIcon icon="items-rosaries" className="ml-auto size-5" />
+        <span className="font-medium tabular-nums">
+          {rosaries.toLocaleString("en")}
+        </span>
+      </p>
     )}
   </div>
 );

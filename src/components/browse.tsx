@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { Item } from "../items.ts";
+import { type Item, rosariesIn } from "../items.ts";
 import { type Group, isTab, type Place, type Tab } from "../places.ts";
 import type { MapMarker } from "../progress.ts";
 import { FilterPanel } from "./filter-panel.tsx";
@@ -9,6 +9,7 @@ import { PlaceIndex } from "./place-index.tsx";
 
 interface BrowseProps {
   id: string;
+  act: number;
   place: Place;
   reachable: Item[];
   visible: Item[];
@@ -28,6 +29,7 @@ interface BrowseProps {
 
 export const Browse = ({
   id,
+  act,
   place,
   reachable,
   visible,
@@ -51,13 +53,17 @@ export const Browse = ({
     place === "marker" || (isTab(place) && term)
       ? markers.filter(({ note }) => note.toLowerCase().includes(term))
       : [];
+  const missing = visible.filter((item) => !found.has(item.id));
 
   return (
     <>
       <FilterPanel
         place={place}
-        missing={
-          listed.length + visible.filter((item) => !found.has(item.id)).length
+        missing={listed.length + missing.length}
+        rosaries={
+          visible.some((item) => rosariesIn(item, act))
+            ? missing.reduce((sum, item) => sum + rosariesIn(item, act), 0)
+            : null
         }
         search={search}
         onTab={onTab}

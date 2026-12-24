@@ -49,9 +49,17 @@ export interface Item {
   x: number;
   y: number;
   icon: string;
+  rosaries?: number;
+  act3Rosaries?: number;
+  craftmetal?: number;
   hint: string;
   link: string;
 }
+
+export const rosariesIn = (
+  { rosaries = 0, act3Rosaries }: Item,
+  act: number,
+) => (act === 3 ? (act3Rosaries ?? rosaries) : rosaries);
 
 const listed = data as (Omit<Item, "after"> & { after?: string[] })[];
 

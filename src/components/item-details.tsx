@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
-import { type Item, items, stacks } from "../items.ts";
+import { type Item, items, rosariesIn, stacks } from "../items.ts";
 import { isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
@@ -37,8 +37,23 @@ const ItemLink = ({ item, name = item.name, found, onShow }: ItemLinkProps) => (
   </Button>
 );
 
+interface PriceProps {
+  icon: string;
+  label: string;
+  of?: number;
+}
+
+const Price = ({ icon, label, of }: PriceProps) =>
+  !!of && (
+    <Badge variant="secondary" className="tabular-nums">
+      <GameIcon icon={icon} label={label} className="size-4" />
+      {of}
+    </Badge>
+  );
+
 interface ItemDetailsProps {
   item: Item;
+  act: number;
   found: Set<string>;
   unknown: Record<string, number>;
   justFound: boolean;
@@ -48,6 +63,7 @@ interface ItemDetailsProps {
 
 export const ItemDetails = ({
   item,
+  act,
   found: allFound,
   unknown,
   justFound,
@@ -86,6 +102,16 @@ export const ItemDetails = ({
               />
             )}
             <Badge variant="secondary">Act {item.act}</Badge>
+            <Price
+              icon="items-rosaries"
+              label="Rosaries"
+              of={rosariesIn(item, act)}
+            />
+            <Price
+              icon="items-craftmetal"
+              label="Craftmetal"
+              of={item.craftmetal}
+            />
             {item.steel && <Badge variant="secondary">Steel Soul</Badge>}
           </div>
         </div>

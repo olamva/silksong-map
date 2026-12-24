@@ -29,6 +29,7 @@ The item list comes from [silksongchecklists.com](https://www.silksongchecklists
 The list also has 3 Memory Lockets and 5 bosses from Sea of Sorrow, and the 30 lost Fleas.
 Relics, mementos, keys, quest items and wishes add no percent.
 `stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish. A found wish also finds its quest items. `needs` is set on a wish that needs only some of them. `gives` links a wish or a boss to the item that it rewards. A found wish or boss also finds that item, and the found item also finds its wish and boss. `reward` names a reward that is not in the list. `after` lists the items that the player must find or complete first. A reward also gets the `after` of the wish or boss that gives it.
+`rosaries` and `craftmetal` hold the price. `act3Rosaries` holds the price in Act 3, if it differs, and is 0 when the item is then free. Do not write prices in `hint`.
 `src/pins.json` holds the benches, Bellways, Ventricas, Seaswimmers and shops.
 
 The map images, icons and positions come from the game files. [third-party-notices.txt](public/third-party-notices.txt) names the sources. The site serves this file.
