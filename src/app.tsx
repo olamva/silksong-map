@@ -140,10 +140,10 @@ export const App = () => {
   };
   const showOnMap = (id: string) => {
     show(id);
-    setFocus(
-      markers.find((marker) => marker.id === id) ??
-        all.find((item) => item.id === id)!,
-    );
+    setFocus({
+      ...(markers.find((marker) => marker.id === id) ??
+        all.find((item) => item.id === id)!),
+    });
   };
   const closeDetails = () => {
     setShowDetails(false);
@@ -290,7 +290,7 @@ export const App = () => {
           visible={visible}
           hubs={hubs}
           markers={markers}
-          shown={filters.shown}
+          filters={filters}
           found={found}
           unknown={unknown}
           justFound={justFound}
