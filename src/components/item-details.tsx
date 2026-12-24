@@ -7,7 +7,7 @@ import {
   Lock,
   LockOpen,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
@@ -52,6 +52,7 @@ const Price = ({ icon, label, of }: PriceProps) =>
   );
 
 interface ItemDetailsProps {
+  back: ReactNode;
   item: Item;
   act: number;
   found: Set<string>;
@@ -91,6 +92,7 @@ const Reward = ({
 };
 
 export const ItemDetails = ({
+  back,
   item,
   act,
   found: allFound,
@@ -119,6 +121,7 @@ export const ItemDetails = ({
   return (
     <div className="relative p-4">
       <div className="flex items-center gap-3">
+        {back}
         <GameIcon icon={item.icon} className="size-14" />
         <div className="min-w-0">
           <h2 className="text-base font-medium">{item.name}</h2>
