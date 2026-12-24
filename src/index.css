@@ -200,29 +200,29 @@
 
 @keyframes shade {
   0%,
-  96%,
+  12%,
   100% {
     transform: translateY(32px);
   }
-  12%,
-  84% {
+  2.5%,
+  10% {
     transform: none;
   }
 }
 
 @keyframes gaze {
   0%,
-  22%,
-  52%,
+  3.5%,
+  6%,
   100% {
     transform: none;
   }
-  28%,
-  46% {
+  4%,
+  5.5% {
     transform: translate(-0.9px, 0.3px);
   }
-  60%,
-  84% {
+  7%,
+  12% {
     transform: translate(0.4px, -2px);
   }
 }
@@ -280,11 +280,12 @@
 }
 
 .shade {
-  animation: shade 11s ease-in-out infinite backwards;
+  transform: translateY(32px);
+  animation: shade 60s ease-in-out infinite backwards;
 }
 
 .gaze {
-  animation: gaze 11s ease-in-out infinite;
+  animation: gaze 60s ease-in-out infinite;
 }
 
 .eyes {

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const acts = [1, 2, 3];
@@ -13,10 +13,10 @@ const spores = [
 ];
 
 const tendrils = [
-  { x: 187, size: 9, bend: 13 },
-  { x: 194, size: 6, bend: -15 },
-  { x: 203, size: 7, bend: 12 },
-  { x: 247, size: 4, bend: -16 },
+  { x: 189, size: 11, bend: 10 },
+  { x: 195, size: 8, bend: -11 },
+  { x: 204, size: 9, bend: 9 },
+  { x: 247, size: 6, bend: -11 },
 ];
 
 const threads = [
@@ -59,6 +59,9 @@ const Tendril = ({ size, offset, depth = 0 }: TendrilProps) => {
   return (
     <g
       className="tendril"
+      stroke="#000"
+      strokeWidth="0.5"
+      strokeLinejoin="round"
       style={{ animationDelay: `${offset + depth * 0.3}s` }}
     >
       <path d={`M${-base} 0L${-tip} -3.4H${tip}L${base} 0Z`} />
@@ -78,10 +81,10 @@ interface ShadeProps {
   y: number;
   scale?: number;
   fill?: string;
-  delay?: number;
+  delay: number;
 }
 
-const Shade = ({ x, y, scale = 1, fill = "#000", delay = 0 }: ShadeProps) => (
+const Shade = ({ x, y, scale = 1, fill = "#000", delay }: ShadeProps) => (
   <g transform={`translate(${x} ${y}) scale(${scale})`} fill={fill}>
     <g className="shade" style={{ animationDelay: `${delay}s` }}>
       <path d="M-2.4 4L-5.5 18H5.5L2.4 4Z" />
@@ -95,6 +98,18 @@ const Shade = ({ x, y, scale = 1, fill = "#000", delay = 0 }: ShadeProps) => (
     </g>
   </g>
 );
+
+const Shades = () => {
+  const [delay] = useState(() => Math.random() * 60);
+
+  return (
+    <>
+      <Shade x={217} y={39} scale={0.4} fill="#1d2025" delay={delay + 0.6} />
+      <Shade x={237} y={40} scale={0.32} fill="#1d2025" delay={delay + 1.1} />
+      <Shade x={258} y={31} delay={delay} />
+    </>
+  );
+};
 
 interface CogProps {
   x: number;
@@ -192,16 +207,10 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => (
             />
           </g>
         ))}
-        {act === 3 && (
-          <>
-            <Shade x={217} y={39} scale={0.4} fill="#1d2025" delay={0.9} />
-            <Shade x={237} y={40} scale={0.32} fill="#1d2025" delay={1.4} />
-            <Shade x={258} y={31} delay={0.3} />
-          </>
-        )}
+        {act === 3 && <Shades />}
       </g>
       {tendrils.map(({ x, size, bend }, index) => (
-        <g key={x} transform={`translate(${x} 44)`}>
+        <g key={x} transform={`translate(${x} 50)`}>
           <g
             className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
             style={
