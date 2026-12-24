@@ -1,0 +1,11 @@
+{
+  "id": "e8edf103",
+  "ts": "2026-12-24T04:32:04+00:00",
+  "text": "xcrun simctl list devices hangs for over 90 s, so device_list returns no iOS devices",
+  "tags": [],
+  "who": "agent",
+  "model": "claude-opus-5-6",
+  "session": "1ba79681",
+  "where": "/Users/olavassbotn/.t3/worktrees/silksong-map/t3-fb929f01-7a437157ec574bb6",
+  "branch": ""
+}
