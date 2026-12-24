@@ -31,6 +31,15 @@ export const inGame = (
   { dlc, steel }: Pick<Filters, "dlc" | "steel">,
 ) => (steel || !item.steel) && (dlc || !item.dlc);
 
+export const withoutRivals = (items: Item[], marked: string[]) => {
+  const chosen = items.filter(({ id, oneOf }) => oneOf && marked.includes(id));
+  return items.filter(
+    (item) =>
+      chosen.includes(item) ||
+      !chosen.some(({ oneOf }) => oneOf === item.oneOf),
+  );
+};
+
 export const isLocked = ({ id, after }: Item, found: Set<string>) =>
   !found.has(id) && after.some((needed) => !found.has(needed));
 
