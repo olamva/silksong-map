@@ -8,10 +8,8 @@ import {
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import type { Filters } from "../progress.ts";
+import { ActToggle } from "./act-toggle.tsx";
 import { GameIcon } from "./game-icon.tsx";
-import { Segmented } from "./segmented.tsx";
-
-const acts = { 1: "Act 1", 2: "Act 2", 3: "Act 3" };
 
 interface SettingsMenuProps {
   options: Filters;
@@ -43,13 +41,7 @@ export const SettingsMenu = ({
         <Settings2 />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 gap-0 p-2">
-        <Segmented
-          label="Act"
-          className="mb-1 w-full"
-          value={`${options.act}`}
-          options={acts}
-          onChange={(next) => onAct(Number(next))}
-        />
+        <ActToggle act={options.act} onAct={onAct} />
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
           <GameIcon icon="settings-sea-of-sorrow" className="size-7" />
           Sea of Sorrow
