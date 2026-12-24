@@ -49,6 +49,9 @@ export interface Item {
   x: number;
   y: number;
   icon: string;
+  rosaries?: number;
+  act3Rosaries?: number;
+  craftmetal?: number;
   hint: string;
   link: string;
 }

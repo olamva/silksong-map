@@ -35,6 +35,22 @@ const ItemLink = ({ item, found, onShow }: ItemLinkProps) => (
   </Button>
 );
 
+interface PriceProps {
+  icon: string;
+  label: string;
+  of?: number;
+  when?: string;
+}
+
+const Price = ({ icon, label, of, when }: PriceProps) =>
+  of && (
+    <Badge variant="secondary" className="tabular-nums">
+      {when}
+      <GameIcon icon={icon} label={label} className="size-4" />
+      {of}
+    </Badge>
+  );
+
 interface ItemDetailsProps {
   item: Item;
   found: Set<string>;
@@ -79,6 +95,18 @@ export const ItemDetails = ({
               />
             )}
             <Badge variant="secondary">Act {item.act}</Badge>
+            <Price icon="items-rosaries" label="Rosaries" of={item.rosaries} />
+            <Price
+              icon="items-craftmetal"
+              label="Craftmetal"
+              of={item.craftmetal}
+            />
+            <Price
+              when="Act 3"
+              icon="items-rosaries"
+              label="Rosaries"
+              of={item.act3Rosaries}
+            />
             {item.steel && <Badge variant="secondary">Steel Soul</Badge>}
           </div>
         </div>
@@ -159,7 +187,7 @@ export const ItemDetails = ({
       <div
         className={cn(
           "flex min-h-9 gap-2 pr-20",
-          needed.length ? "mt-8" : "mt-4",
+          needed.length || item.act3Rosaries ? "mt-8" : "mt-4",
         )}
       >
         {item.hint && (
