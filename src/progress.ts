@@ -9,7 +9,7 @@ export interface Filters {
   status: Status;
   dlc: boolean;
   acts: number[];
-  hidden: (Category | Layer)[];
+  shown: (Category | Layer)[];
   area: AreaId | "sea" | "";
   steel: boolean;
 }
@@ -36,10 +36,15 @@ export const noFilters: Filters = {
   status: "all",
   dlc: true,
   acts: [],
-  hidden: [],
+  shown: [],
   area: "",
   steel: false,
 };
+
+export const shows = (
+  { shown }: Pick<Filters, "shown">,
+  id: Filters["shown"][number],
+) => !shown.length || shown.includes(id);
 
 export const inGame = (
   item: Item,
@@ -59,7 +64,7 @@ export const matches = (
   (filters.status === "all" ||
     (filters.status === "found") === found.has(item.id)) &&
   (!filters.acts.length || filters.acts.includes(item.act)) &&
-  !filters.hidden.includes(item.cat) &&
+  shows(filters, item.cat) &&
   (!filters.area ||
     (filters.area === "sea" ? !!item.dlc : filters.area === item.area)) &&
   `${item.name} ${item.place ?? ""} ${item.area.replaceAll("-", " ")} ${item.hint}`
