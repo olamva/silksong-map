@@ -44,6 +44,7 @@ export interface Item {
   wish?: string;
   gives?: string;
   reward?: string;
+  rewardIcon?: string;
   needs?: number;
   percent: number;
   x: number;

@@ -72,13 +72,16 @@ const Reward = ({
   if (!item.reward && !reward && !pays) return null;
 
   return (
-    <div className="mt-3 flex gap-2 pr-18 text-sm">
+    <div className="mt-3 flex gap-2 text-sm">
       <span className="flex h-7 items-center text-muted-foreground pointer-coarse:h-10">
         {item.cat === "relic" ? "Sells for" : "Reward"}
       </span>
       <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
         {reward && <ItemLink item={reward} found={found} onShow={onShow} />}
         <span className="flex h-7 items-center gap-2 whitespace-nowrap empty:hidden pointer-coarse:h-10">
+          {item.rewardIcon && (
+            <GameIcon icon={item.rewardIcon} className="-mr-0.5 size-6" />
+          )}
           {item.reward}
           <Price icon="items-rosaries" label="Rosaries" of={pays} />
         </span>
@@ -216,7 +219,7 @@ export const ItemDetails = ({
       <div
         className={cn(
           "flex min-h-9 gap-2 pr-20",
-          needed.length ? "mt-8" : "mt-4",
+          needed.length || item.rewardIcon ? "mt-8" : "mt-4",
         )}
       >
         {item.hint && (

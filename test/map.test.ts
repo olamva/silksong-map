@@ -291,8 +291,9 @@ test("a hub lists a reward only when its wish is filtered out", () => {
 });
 
 test("each item has its icon file", () => {
-  for (const { id, icon } of items)
-    assert.ok(existsSync(`public/icons/${icon}.webp`), id);
+  for (const { id, icon, rewardIcon = icon } of items)
+    for (const name of [icon, rewardIcon])
+      assert.ok(existsSync(`public/icons/${name}.webp`), id);
 });
 
 test("a later act and the DLC open more of the map", () => {

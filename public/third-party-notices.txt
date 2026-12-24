@@ -8,7 +8,7 @@ The map images, icons and marker positions come from two MIT projects that read 
 - [Pharloom Calculator](https://github.com/betorzdev/pharloom-calculator), Copyright (c) 2026 Albert (betorzdev)
 - [Silksong 107% Map](https://github.com/mrtinotano/SilksongCompletionMap), Copyright (c) 2026 mrtinotano
 
-The custom marker icons come from the [Hollow Knight Wiki](<https://hollowknight.wiki/w/Map_and_Quill_(Silksong)>).
+The custom marker icons and the necklace icons come from the Hollow Knight Wiki: [Map and Quill](<https://hollowknight.wiki/w/Map_and_Quill_(Silksong)>) and [Rosary Necklace](https://hollowknight.wiki/w/Rosary_Necklace).
 
 ## MIT License
 
