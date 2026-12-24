@@ -26,6 +26,7 @@
   --ring: oklch(0.556 0 0);
   --radius: 0.625rem;
   --good: oklch(0.792 0.209 151.711);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @theme inline {
@@ -83,6 +84,7 @@
     }
     &[data-found="true"] {
       @apply z-0;
+      transform: scale(calc(var(--marker) * 0.55)) translate(-50%, -50%);
       img {
         @apply opacity-30 grayscale;
       }
@@ -114,7 +116,7 @@
     }
   }
   .area-name {
-    @apply pointer-events-none absolute z-15 origin-top-left text-base font-medium whitespace-nowrap;
+    @apply absolute z-15 origin-top-left text-base font-medium whitespace-nowrap;
     transform: scale(var(--label)) translate(-50%, -50%);
     text-shadow:
       0 0 3px black,

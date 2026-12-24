@@ -1,24 +1,26 @@
 import { cn } from "cn";
-import { Layers, MapPinPlus, Maximize, Minus, Plus } from "lucide-react";
+import { MapPinPlus, Maximize, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Filters } from "../progress.ts";
-import { CategoryMenu } from "./category-menu.tsx";
+import type { MapLayer } from "../pins.ts";
+import { LayersMenu } from "./layers-menu.tsx";
 
 const look = "bg-background! pointer-coarse:size-11";
 
 interface MapControlsProps {
-  shown: Filters["shown"];
+  layers: MapLayer[];
+  hidden: MapLayer[];
   placing: boolean;
-  onShown: (shown: Filters["shown"]) => void;
+  onHidden: (hidden: MapLayer[]) => void;
   onPlacing: (placing: boolean) => void;
   onZoom: (factor: number) => void;
   onShowAll: () => void;
 }
 
 export const MapControls = ({
-  shown,
+  layers,
+  hidden,
   placing,
-  onShown,
+  onHidden,
   onPlacing,
   onZoom,
   onShowAll,
@@ -51,22 +53,11 @@ export const MapControls = ({
     >
       <Maximize />
     </Button>
-    <CategoryMenu
-      align="start"
-      side="left"
-      shown={shown}
-      onShown={onShown}
-      trigger={
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className={cn(look, "mt-2")}
-          aria-label="Categories"
-          title="Categories"
-        >
-          <Layers />
-        </Button>
-      }
+    <LayersMenu
+      available={layers}
+      hidden={hidden}
+      className={cn(look, "mt-2")}
+      onHidden={onHidden}
     />
     <Button
       variant={placing ? "default" : "outline"}

@@ -55,17 +55,17 @@ const save = (progress: Progress) => {
 };
 
 interface SettingsMenuProps {
-  filters: Filters;
+  options: Omit<Filters, "act">;
   progress: Progress;
-  onFilters: (filters: Filters) => void;
+  onOptions: (options: Omit<Filters, "act">) => void;
   onReplace: (progress: Progress) => void;
   onCounts: () => void;
 }
 
 export const SettingsMenu = ({
-  filters,
+  options,
   progress,
-  onFilters,
+  onOptions,
   onReplace,
   onCounts,
 }: SettingsMenuProps) => {
@@ -116,10 +116,8 @@ export const SettingsMenu = ({
             Sea of Sorrow
             <Switch
               className="ml-auto"
-              checked={filters.dlc}
-              onCheckedChange={(dlc) =>
-                onFilters({ ...filters, dlc, area: "" })
-              }
+              checked={options.dlc}
+              onCheckedChange={(dlc) => onOptions({ ...options, dlc })}
             />
           </label>
           <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
@@ -127,8 +125,8 @@ export const SettingsMenu = ({
             Steel Soul
             <Switch
               className="ml-auto"
-              checked={filters.steel}
-              onCheckedChange={(steel) => onFilters({ ...filters, steel })}
+              checked={options.steel}
+              onCheckedChange={(steel) => onOptions({ ...options, steel })}
             />
           </label>
           <Button

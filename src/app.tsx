@@ -1,37 +1,40 @@
-import { ChevronLeft, List, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { BrowseSheet, type Level } from "./components/browse-sheet.tsx";
+import { Browse } from "./components/browse.tsx";
 import { CountsDialog } from "./components/counts-dialog.tsx";
-import { FilterPanel } from "./components/filter-panel.tsx";
+import { DetailsPanel } from "./components/details-panel.tsx";
 import { HubDetails } from "./components/hub-details.tsx";
 import { ItemDetails } from "./components/item-details.tsx";
-import { ItemList } from "./components/item-list.tsx";
 import { MapView } from "./components/map-view.tsx";
 import { MarkerDetails } from "./components/marker-details.tsx";
 import { SaveScreen } from "./components/save-screen.tsx";
 import { SaveSummary } from "./components/save-summary.tsx";
+import { Segmented } from "./components/segmented.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
-import type { Grouping } from "./groups.ts";
 import { fillHubs, sameSpot } from "./hubs.ts";
 import { items, stacks, steelItems } from "./items.ts";
 import type { Point } from "./layout.ts";
+import type { MapLayer } from "./pins.ts";
+import { placeOf } from "./placements.ts";
+import { type Group, inPlace, isTab, type Tab } from "./places.ts";
 import {
   completion,
-  type Filters,
   inGame,
   markerIcons,
   matches,
   maxPercent,
-  noFilters,
   toggleFound,
 } from "./progress.ts";
 import { progressOf } from "./saves.ts";
+import { goTo, usePlace } from "./use-place.ts";
 import { useSaves } from "./use-saves.ts";
 import { useStored } from "./use-stored.ts";
 import { useWideScreen } from "./use-wide-screen.ts";
+
+const actNames = { 1: "Act 1", 2: "Act 2", 3: "Act 3" };
 
 export const App = () => {
   const wide = useWideScreen();
@@ -39,34 +42,33 @@ export const App = () => {
   const { active: save, setProgress } = saves;
   const progress = useMemo(() => progressOf(save), [save]);
   const { found: marked, counts, markers } = progress;
-  const [stored, setFilters] = useStored<Filters>(
-    "silksong-filters",
-    noFilters,
-  );
-  const [grouping, setGrouping] = useStored<Grouping>(
-    "silksong-grouping",
-    "area",
-  );
+  const [act, setAct] = useStored("silksong-act", 3);
+  const [hidden, setHidden] = useStored<MapLayer[]>("silksong-hidden", []);
+  const place = usePlace();
+  const [tab, setTab] = useState<Tab>("type");
+  const [sheet, setSheet] = useState<Level>("peek");
+  const [peek, setPeek] = useState(112);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  const [showList, setShowList] = useState(false);
   const [showCounts, setShowCounts] = useState(false);
   const [showSaves, setShowSaves] = useState(false);
   const [justFound, setJustFound] = useState<string | null>(null);
   const [focus, setFocus] = useState<(Point & { id: string }) | null>(null);
-  const cameFromList = useRef(false);
-  const listScroll = useRef(0);
 
   useEffect(() => {
     setShowDetails(false);
     setJustFound(null);
     toast.dismiss("stack");
   }, [save.id]);
+  useEffect(() => {
+    if (isTab(place)) setTab(place);
+    setSearch("");
+  }, [place]);
 
   const filters = useMemo(
-    () => ({ ...noFilters, ...stored, steel: save.steel, dlc: save.dlc }),
-    [stored, save.steel, save.dlc],
+    () => ({ act, steel: save.steel, dlc: save.dlc }),
+    [act, save.steel, save.dlc],
   );
   const all = filters.steel ? steelItems : items;
   const counted = useMemo(
@@ -81,35 +83,39 @@ export const App = () => {
     percent,
     share,
   } = useMemo(() => completion(counted, progress), [counted, progress]);
+  const reachable = useMemo(
+    () => counted.filter((item) => item.act <= act),
+    [counted, act],
+  );
   const visible = useMemo(
-    () => counted.filter((item) => matches(item, filters, found, search)),
-    [counted, filters, found, search],
-  );
-  const hubs = useMemo(
     () =>
-      fillHubs(
-        counted.filter((item) =>
-          matches(item, { ...filters, status: "all" }, found, search),
-        ),
-      ),
-    [counted, filters, found, search],
+      reachable.filter((item) => inPlace(item, place) && matches(item, search)),
+    [reachable, place, search],
   );
+  const hubs = useMemo(() => fillHubs(visible), [visible]);
+  const mapped = useMemo(
+    () =>
+      hidden.includes("found")
+        ? visible.filter(({ id }) => !found.has(id))
+        : visible,
+    [visible, hidden, found],
+  );
+  const frame = useMemo(() => {
+    if (isTab(place)) return null;
+    return place === "marker"
+      ? markers
+      : reachable
+          .filter((item) => inPlace(item, place))
+          .map((item) => placeOf(item.id, item));
+  }, [place, act, save.id, saves.ready]);
   const active = showDetails ? selected : null;
-  const listedMarkers = markers.filter(({ note }) =>
-    note.toLowerCase().includes(search.trim().toLowerCase()),
-  );
-  const max = maxPercent(counted, filters, found, unknown);
+  const max = maxPercent(counted, act, found, unknown);
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
   const selectedHub = hubs.find((hub) => hub.id === selected);
   const itemHub =
     selectedItem && hubs.find((hub) => sameSpot(hub, selectedItem));
 
-  const changeFilters = (next: Filters) => {
-    setFilters(next);
-    if (next.steel !== save.steel || next.dlc !== save.dlc)
-      saves.setOptions({ steel: next.steel, dlc: next.dlc });
-  };
   const setCount = (stack: string, count: number) =>
     setProgress((last) => ({ counts: { ...last.counts, [stack]: count } }));
   const toggle = (id: string) => {
@@ -145,14 +151,16 @@ export const App = () => {
         all.find((item) => item.id === id)!),
     });
   };
-  const closeDetails = () => {
+  const closeDetails = () => setShowDetails(false);
+  const settle = () => setSheet((last) => (last === "full" ? "half" : last));
+  const enter = (group: Group) => {
     setShowDetails(false);
-    if (cameFromList.current) setShowList(true);
-    cameFromList.current = false;
+    settle();
+    goTo(group === place ? tab : group);
   };
 
   const summary = (
-    <header className="flex items-center gap-2 px-4 py-3">
+    <header className="flex items-center gap-2 px-4 pb-3 lg:pt-3">
       <h1 className="sr-only">Silksong Map</h1>
       <SaveSummary
         name={save.name}
@@ -163,65 +171,41 @@ export const App = () => {
         max={max}
         onOpen={() => setShowSaves(true)}
       />
-      {!wide && (
-        <Button
-          size="lg"
-          className="ml-2 h-11"
-          onClick={() => {
-            cameFromList.current = false;
-            setShowDetails(false);
-            setShowList(true);
-          }}
-        >
-          <List aria-hidden />
-          List
-        </Button>
-      )}
+      <Segmented
+        label="Act"
+        className="ml-2"
+        value={`${act}`}
+        options={actNames}
+        onChange={(next) => setAct(Number(next))}
+      />
       <SettingsMenu
-        filters={filters}
+        options={{ dlc: save.dlc, steel: save.steel }}
         progress={progress}
-        onFilters={changeFilters}
+        onOptions={saves.setOptions}
         onReplace={(next) => setProgress(() => next)}
         onCounts={() => setShowCounts(true)}
       />
     </header>
   );
   const list = (
-    <>
-      <FilterPanel
-        counted={counted}
-        filters={filters}
-        search={search}
-        grouping={grouping}
-        onGrouping={setGrouping}
-        onFilters={changeFilters}
-        onSearch={setSearch}
-      />
-      <ScrollArea
-        className="mt-2 min-h-0 flex-1"
-        viewportRef={(viewport) => {
-          if (!viewport) return;
-          viewport.scrollTop = listScroll.current;
-          viewport.onscroll = () => (listScroll.current = viewport.scrollTop);
-        }}
-      >
-        <ItemList
-          grouping={grouping}
-          counted={counted}
-          visible={visible}
-          markers={listedMarkers}
-          found={found}
-          unknown={unknown}
-          selected={active}
-          onToggle={toggle}
-          onShow={(id) => {
-            cameFromList.current = !wide;
-            showOnMap(id);
-            setShowList(false);
-          }}
-        />
-      </ScrollArea>
-    </>
+    <Browse
+      id={`${save.id} ${saves.ready} ${act}`}
+      place={place}
+      reachable={reachable}
+      visible={visible}
+      markers={markers}
+      found={found}
+      unknown={unknown}
+      search={search}
+      selected={active}
+      onTab={goTo}
+      onEnter={enter}
+      onBack={() => goTo(tab)}
+      onSearch={setSearch}
+      onSearchFocus={() => setSheet("full")}
+      onToggle={toggle}
+      onShow={showOnMap}
+    />
   );
   const details = selectedMarker ? (
     <MarkerDetails
@@ -278,17 +262,19 @@ export const App = () => {
   const detailsName = selectedHub?.name ?? selectedItem?.name ?? "Marker";
 
   return (
-    <div
-      inert={!saves.ready}
-      className="flex h-dvh flex-col-reverse inert:*:invisible lg:flex-row"
-    >
-      <aside className="flex shrink-0 flex-col border-t pb-[env(safe-area-inset-bottom)] [--panel:var(--background)] lg:w-96 lg:border-t-0 lg:border-r">
-        {summary}
-        {wide && list}
-      </aside>
-      <main className="relative min-h-0 min-w-0 flex-1">
+    <div inert={!saves.ready} className="flex h-dvh inert:*:invisible">
+      {wide && (
+        <aside className="flex w-96 shrink-0 flex-col border-r [--panel:var(--background)]">
+          {summary}
+          {list}
+        </aside>
+      )}
+      <main
+        className="relative min-h-0 min-w-0 flex-1"
+        style={{ marginBottom: wide ? 0 : peek - 14 }}
+      >
         <MapView
-          visible={visible}
+          visible={mapped}
           hubs={hubs}
           markers={markers}
           filters={filters}
@@ -297,12 +283,14 @@ export const App = () => {
           justFound={justFound}
           selected={active}
           itemHub={itemHub}
+          place={place}
+          hidden={hidden}
+          covered={wide || sheet === "peek" ? 0 : 0.5}
+          frame={frame}
           focus={focus}
-          onSelect={(id) => {
-            cameFromList.current = false;
-            show(id);
-          }}
-          onShown={(shown) => setFilters({ ...filters, shown })}
+          onSelect={show}
+          onEnter={enter}
+          onHidden={setHidden}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
             setProgress((last) => ({
@@ -311,51 +299,30 @@ export const App = () => {
                 { id, x, y, icon: markerIcons[0]!, note: "" },
               ],
             }));
-            cameFromList.current = false;
+            setHidden((last) => last.filter((layer) => layer !== "marker"));
             show(id);
           }}
         />
-        {wide && showDetails && details && (
-          <section
-            aria-label={detailsName}
-            className="absolute bottom-4 left-4 max-h-[calc(100%-2rem)] w-96 overflow-y-auto rounded-xl border bg-card shadow-lg"
-          >
-            {details}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="absolute top-2 right-2"
-              aria-label="Close"
-              onClick={closeDetails}
-            >
-              <X />
-            </Button>
-          </section>
-        )}
+        <DetailsPanel
+          wide={wide}
+          open={showDetails}
+          name={detailsName}
+          onClose={closeDetails}
+        >
+          {details}
+        </DetailsPanel>
       </main>
       {!wide && (
-        <>
-          <Drawer
-            showSwipeHandle
-            modal={false}
-            disablePointerDismissal
-            open={showDetails}
-            onOpenChange={(open) => !open && closeDetails()}
-          >
-            <DrawerContent
-              aria-label={detailsName}
-              className="mx-auto max-w-md pb-[env(safe-area-inset-bottom)] sm:data-[swipe-direction=down]:border-x"
-            >
-              {details}
-            </DrawerContent>
-          </Drawer>
-          <Drawer showSwipeHandle open={showList} onOpenChange={setShowList}>
-            <DrawerContent className="[--drawer-content-height:calc(100dvh-4rem)]! [--drawer-content-max-height:none]! [--panel:var(--popover)]">
-              <DrawerTitle className="sr-only">Items</DrawerTitle>
-              <div className="flex min-h-0 flex-1 flex-col pt-4">{list}</div>
-            </DrawerContent>
-          </Drawer>
-        </>
+        <BrowseSheet
+          open={saves.ready}
+          level={showDetails ? "peek" : sheet}
+          peek={peek}
+          onLevel={setSheet}
+          onPeek={setPeek}
+          header={summary}
+        >
+          {list}
+        </BrowseSheet>
       )}
       <CountsDialog
         open={showCounts}

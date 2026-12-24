@@ -40,15 +40,17 @@ export const SaveSummary = ({
         aria-hidden
         className="size-3.5 shrink-0 text-muted-foreground"
       />
+      {max < total && (
+        <span className="ml-auto text-xs font-normal whitespace-nowrap text-muted-foreground tabular-nums">
+          Max {max}%
+        </span>
+      )}
     </span>
     <span className="mt-1 mb-2 flex h-6.5 items-baseline gap-1 text-2xl leading-none font-semibold tabular-nums">
       {percent}%
       <span className="text-sm font-normal text-muted-foreground">
         / {total}%
       </span>
-      {max < total && (
-        <span className="ml-auto text-sm font-normal">Max {max}%</span>
-      )}
     </span>
     <Progress aria-label="Completion" className="relative" value={share}>
       <span

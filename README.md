@@ -34,7 +34,7 @@ Relics, mementos, keys, quest items and wishes add no percent.
 The map images, icons and positions come from the game files. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) names the sources.
 `act` is the first Act in which the item is available.
 An area is on the map from the first Act that has an item in it. `src/pins.json` holds the Act of each pin.
-`public/map` has one land map for each state of the world: `act-1`, `act-2`, `act-3` with the fallen Cradle, and `all`. Rooms that stay sealed until Act 3, such as the upper east of Far Fields, are only on the last two.
+`public/map` has one land map for each state of the world: `act-1`, `act-2`, and `all` for Act 3. `act-3`, with the fallen Cradle, is not in use. Rooms that stay sealed until Act 3, such as the upper east of Far Fields, are only on the last two.
 `sea` holds the Sea of Sorrow areas and the way past Fleatopia, and lies on top.
 `x` and `y` are pixels of `public/map/all/base.webp`. The numbered tiles are the same map at twice the size.
 
