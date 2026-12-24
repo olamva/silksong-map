@@ -88,7 +88,9 @@ export const Browse = ({
         }}
       >
         <div className="pb-(--drawer-snap-point-offset)">
-          {isTab(place) && !term && (reachable.length || markers.length) ? (
+          {isTab(place) &&
+          !term &&
+          (reachable.length || (place === "type" && markers.length)) ? (
             <PlaceIndex
               tab={place}
               items={reachable}
