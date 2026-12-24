@@ -267,6 +267,7 @@ export const App = () => {
           key={selectedItem.id}
           item={selectedItem}
           found={found}
+          unknown={unknown}
           justFound={justFound === selectedItem.id}
           onToggle={() => toggle(selectedItem.id)}
           onShow={showOnMap}
