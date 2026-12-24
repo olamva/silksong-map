@@ -16,6 +16,7 @@ import {
   isLocked,
   matches,
   maxPercent,
+  missingWithRequired,
   parseProgress,
   resolveFound,
   toggleFound,
@@ -247,6 +248,16 @@ test("a requirement locks an item and its reward until it is found", () => {
   assert.ok(!locked("boss-shakra", "boss-shakra"));
   assert.ok(locked("rune-rage", "key-of-apostate"));
   assert.ok(!locked("rune-rage", "key-of-apostate", "key-of-heretic"));
+});
+
+test("an item needs its missing requirements, but not those of a found one", () => {
+  const needle = items.filter(({ id }) => id === "needle-3");
+  const needs = (...found: string[]) =>
+    missingWithRequired(items, needle, new Set(found)).map(({ id }) => id);
+  assert.ok(needs().includes("vintage-nectar"));
+  assert.ok(!needs("vintage-nectar").includes("vintage-nectar"));
+  assert.ok(!needs("wish-great-taste-of-pharloom").includes("vintage-nectar"));
+  assert.deepEqual(needs("needle-3"), []);
 });
 
 test("crests and lockets open slots for Eva", () => {

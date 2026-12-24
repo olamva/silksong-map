@@ -62,6 +62,22 @@ export const isLocked = (
   (after.some((needed) => !found.has(needed)) ||
     (!!needsSlots && crestSlots(found, unknown) < needsSlots));
 
+export const missingWithRequired = (
+  items: Item[],
+  wanted: Item[],
+  found: Set<string>,
+) => {
+  const missing = new Set(wanted.filter(({ id }) => !found.has(id)));
+  for (const { id, after } of missing)
+    for (const entry of items)
+      if (
+        !found.has(entry.id) &&
+        (after.includes(entry.id) || entry.gives === id || entry.wish === id)
+      )
+        missing.add(entry);
+  return [...missing];
+};
+
 export const matches = (
   { name, cat, place = "", area, hint }: Item,
   search: string,
