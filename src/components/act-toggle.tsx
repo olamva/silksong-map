@@ -12,13 +12,49 @@ const spores = [
 ];
 
 const tendrils = [
-  "M184 50C187 42 181 37 187 29C187 37 194 41 193 50Z",
-  "M200 50C204 43 199 40 204 35C204 41 210 44 209 50Z",
-  "M243 50C242 44 248 41 248 35C253 40 248 43 252 50Z",
-  "M258 50C257 41 264 37 263 27C270 36 264 41 269 50Z",
-  "M214 -2C215 5 210 7 213 13C218 8 219 4 221 -2Z",
-  "M236 -2C237 4 242 6 240 11C247 7 245 3 244 -2Z",
+  { x: 190, y: 46, size: 7, turn: -4 },
+  { x: 203, y: 47, size: 5, turn: 8 },
+  { x: 250, y: 47, size: 6, turn: -10 },
+  { x: 263, y: 46, size: 7, turn: 6 },
+  { x: 209, y: -2, size: 4, turn: 172 },
+  { x: 246, y: -2, size: 5, turn: 188 },
 ];
+
+const wisps = [
+  { x: 197, r: 1.6 },
+  { x: 211, r: 1.1 },
+  { x: 243, r: 1.3 },
+  { x: 257, r: 1.8 },
+];
+
+const slate =
+  "M272 0H183Q190 7 184 13Q191 20 185 26Q191 34 184 40Q188 44 183 48H272Z";
+
+interface TendrilProps {
+  size: number;
+  offset: number;
+  depth?: number;
+}
+
+const Tendril = ({ size, offset, depth = 0 }: TendrilProps) => {
+  const base = (size - depth) * 0.42;
+  const tip = base - 0.35;
+
+  return (
+    <g
+      className="tendril"
+      style={{ animationDelay: `${offset + depth * 0.25}s` }}
+    >
+      <path d={`M${-base} 0L${-tip} -3.8H${tip}L${base} 0Z`} />
+      <circle cy="-3.8" r={tip} />
+      {depth + 1 < size && (
+        <g transform="translate(0 -3.8)">
+          <Tendril size={size} offset={offset} depth={depth + 1} />
+        </g>
+      )}
+    </g>
+  );
+};
 
 interface CogProps {
   x: number;
@@ -95,35 +131,63 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => (
           style={{ animationDelay: `${index * -1.7}s` }}
         />
       ))}
-      <path
-        fill="#474b57"
-        d="M272 0H183Q190 7 184 13Q191 20 185 26Q191 34 184 40Q188 44 183 48H272Z"
-      />
-      <g
-        className={cn(
-          "transition-transform duration-300 ease-out motion-reduce:transition-none",
-          act < 3 && "scale-y-150",
-        )}
-        style={{ transformOrigin: "227px 24px" }}
-      >
-        {tendrils.map((d, index) => (
-          <path
-            key={d}
-            className="tendril"
-            d={d}
+      <clipPath id="void">
+        <path d={slate} />
+      </clipPath>
+      <path fill="#474b57" d={slate} />
+      {tendrils.map(({ x, y, size, turn }, index) => (
+        <g key={x} transform={`translate(${x} ${y}) rotate(${turn})`}>
+          <g
+            className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
             style={{
-              transformOrigin: d.includes(" -2C") ? "top" : "bottom",
-              animationDelay: `${index * -1.3}s`,
+              transform: `scale(${act < 3 ? 0 : 1})`,
+              transitionDelay: act < 3 ? "0s" : `${0.1 + index * 0.05}s`,
             }}
+          >
+            <Tendril size={size} offset={index * -1.1 - 3} />
+          </g>
+        </g>
+      ))}
+      <g clipPath="url(#void)">
+        <path
+          className="wave wave-back"
+          fill="#23252d"
+          d="M156 50V42q6 -4 12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0V50Z"
+        />
+        {wisps.map(({ x, r }, index) => (
+          <circle
+            key={x}
+            className="wisp"
+            cx={x}
+            cy="45"
+            r={r}
+            style={{ animationDelay: `${index * -1.1}s` }}
           />
         ))}
-        <path d="M181 50Q187 43 197 43Q208 42 214 46Q217 35 227 35Q237 35 240 46Q257 38 274 43V50Z" />
-        <g className="eyes" fill="#fff">
-          <ellipse cx="224" cy="41.5" rx="1.5" ry="2.2" />
-          <ellipse cx="230" cy="41.5" rx="1.5" ry="2.2" />
-        </g>
+        {act === 3 && (
+          <g className="shade">
+            <path d="M214 60V44Q216 34.5 227 34.5Q238 34.5 240 44V60Z" />
+            <g className="gaze">
+              <g className="eyes" fill="#fff">
+                <ellipse cx="224" cy="40.5" rx="1.5" ry="2.2" />
+                <ellipse cx="230" cy="40.5" rx="1.5" ry="2.2" />
+              </g>
+            </g>
+          </g>
+        )}
+        <path
+          className="wave"
+          d="M156 50V45q6 -4 12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0V50Z"
+        />
       </g>
     </svg>
+    <span
+      aria-hidden
+      className="absolute inset-y-0 left-0 grid w-1/3 place-items-center transition-transform duration-300 ease-out motion-reduce:transition-none"
+      style={{ transform: `translateX(${(act - 1) * 100}%)` }}
+    >
+      <span className="h-6 w-14 rounded-full bg-primary" />
+    </span>
     <ToggleGroup
       spacing={0}
       aria-label="Act"
@@ -138,6 +202,7 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => (
           className={cn(
             "h-full flex-1 rounded-lg! bg-transparent! duration-300",
             id > act && "text-muted-foreground",
+            id === act && "text-primary-foreground!",
           )}
         >
           Act {id}

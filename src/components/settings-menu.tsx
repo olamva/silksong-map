@@ -1,5 +1,5 @@
 import { ListOrdered, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -25,6 +25,7 @@ export const SettingsMenu = ({
   onCounts,
 }: SettingsMenuProps) => {
   const [open, setOpen] = useState(false);
+  const popup = useRef<HTMLDivElement>(null);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -40,7 +41,12 @@ export const SettingsMenu = ({
       >
         <Settings2 />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 gap-0 p-2">
+      <PopoverContent
+        ref={popup}
+        initialFocus={popup}
+        align="end"
+        className="w-72 gap-0 p-2"
+      >
         <ActToggle act={options.act} onAct={onAct} />
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
           <GameIcon icon="settings-sea-of-sorrow" className="size-7" />
