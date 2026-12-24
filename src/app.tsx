@@ -301,7 +301,7 @@ export const App = () => {
             cameFromList.current = false;
             show(id);
           }}
-          onHidden={(hidden) => setFilters({ ...filters, hidden })}
+          onShown={(shown) => setFilters({ ...filters, shown })}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
             setProgress((last) => ({

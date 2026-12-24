@@ -3,7 +3,7 @@ import { MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Grouping, groupings } from "../groups.ts";
 import type { Item } from "../items.ts";
-import type { MapMarker } from "../progress.ts";
+import { isLocked, type MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { ItemRow } from "./item-row.tsx";
 
@@ -102,6 +102,7 @@ export const ItemList = ({
                 maybe={
                   !found.has(item.id) && !!item.stack && item.stack in unknown
                 }
+                locked={isLocked(item, found)}
                 selected={selected === item.id}
                 action="Show on map"
                 actionIcon={<MapPin />}

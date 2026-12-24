@@ -4,18 +4,20 @@ import test from "node:test";
 import { areaIds } from "../src/areas.ts";
 import { groupings } from "../src/groups.ts";
 import { fillHubs } from "../src/hubs.ts";
-import { categoryIds, items, stacks } from "../src/items.ts";
+import { type Category, items, stacks } from "../src/items.ts";
 import { visibleTiles } from "../src/layout.ts";
 import { pins } from "../src/pins.ts";
 import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
   gamePercent,
   inGame,
+  isLocked,
   matches,
   maxPercent,
   noFilters,
   parseProgress,
   resolveFound,
+  shows,
   toggleFound,
 } from "../src/progress.ts";
 import { areaAct, landView, onMap } from "../src/views.ts";
@@ -177,9 +179,7 @@ test("the maximum adds what the filters show to what is found", () => {
       new Set(["compass"]),
       unknown,
     );
-  const only = (cat: string) => ({
-    hidden: categoryIds.filter((id) => id !== cat),
-  });
+  const only = (cat: Category) => ({ shown: [cat] });
   assert.equal(max({}), 107);
   assert.equal(max({ status: "found" }), 107);
   assert.equal(max(only("heart")), 4);
@@ -199,6 +199,34 @@ test("each stack has a name, and wishes link to items", () => {
     assert.ok(!wish || items.some((item) => item.id === wish), id);
     assert.ok(!gives || items.some((item) => item.id === gives), id);
   }
+});
+
+test("each item can be unlocked with and without the DLC and Steel Soul", () => {
+  const reach = (
+    game: typeof items,
+    found = new Set<string>(),
+  ): Set<string> => {
+    const open = all(game.filter((item) => !isLocked(item, found)));
+    return open.size === found.size ? found : reach(game, open);
+  };
+  for (const dlc of [true, false])
+    for (const steel of [true, false]) {
+      const game = items.filter((item) => inGame(item, { dlc, steel }));
+      assert.deepEqual(reach(game), all(game));
+    }
+});
+
+test("a requirement locks an item and its reward until it is found", () => {
+  const locked = (id: string, ...found: string[]) =>
+    isLocked(
+      items.find((item) => item.id === id)!,
+      new Set(found),
+    );
+  assert.ok(locked("boss-shakra"));
+  assert.ok(!locked("boss-shakra", "wish-trails-end"));
+  assert.ok(!locked("boss-shakra", "boss-shakra"));
+  assert.ok(locked("rune-rage", "key-of-apostate"));
+  assert.ok(!locked("rune-rage", "key-of-apostate", "key-of-heretic"));
 });
 
 test("markers stay near their spots and apart when zoomed in", () => {
@@ -312,6 +340,13 @@ test("each grouping shows each item once", () => {
       assert.equal(groups.filter(({ has }) => has(item)).length, 1, item.id);
 });
 
+test("no checked category shows all, and a checked one shows only itself", () => {
+  assert.ok(shows({ shown: [] }, "tool"));
+  assert.ok(shows({ shown: [] }, "bench"));
+  assert.ok(shows({ shown: ["bench"] }, "bench"));
+  assert.ok(!shows({ shown: ["bench"] }, "tool"));
+});
+
 test("filters combine", () => {
   const ids = items
     .filter((item) =>
@@ -321,7 +356,7 @@ test("filters combine", () => {
           ...noFilters,
           status: "missing",
           acts: [3],
-          hidden: categoryIds.filter((id) => id !== "mask"),
+          shown: ["mask"],
         },
         new Set(["mask-17"]),
         " bellhart ",

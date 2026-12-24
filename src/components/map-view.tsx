@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { select } from "d3-selection";
 import "d3-transition";
 import { zoom, type ZoomBehavior, zoomIdentity, zoomTransform } from "d3-zoom";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { areaIds, areas, world } from "../areas.ts";
 import { type Hub, sameSpot } from "../hubs.ts";
@@ -19,7 +19,7 @@ import {
 } from "../layout.ts";
 import { layers, pins } from "../pins.ts";
 import { pinId, placeOf } from "../placements.ts";
-import type { Filters, MapMarker } from "../progress.ts";
+import { type Filters, isLocked, type MapMarker, shows } from "../progress.ts";
 import { areaAct, landView, onMap, showsSea } from "../views.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
@@ -35,13 +35,22 @@ interface MarkerProps {
   item: Item;
   found: boolean;
   maybe: boolean;
+  locked: boolean;
   justFound: boolean;
   selected: boolean;
   onSelect: (id: string) => void;
 }
 
 const Marker = memo(
-  ({ item, found, maybe, justFound, selected, onSelect }: MarkerProps) => {
+  ({
+    item,
+    found,
+    maybe,
+    locked,
+    justFound,
+    selected,
+    onSelect,
+  }: MarkerProps) => {
     return (
       <button
         tabIndex={-1}
@@ -50,7 +59,7 @@ const Marker = memo(
         data-found={found}
         data-maybe={maybe}
         data-selected={selected}
-        aria-label={item.name}
+        aria-label={locked ? `${item.name}, locked` : item.name}
         title={item.name}
         style={placeStyle(item.id, item)}
         onClick={() => onSelect(item.id)}
@@ -65,6 +74,11 @@ const Marker = memo(
             strokeWidth={3}
             aria-hidden
           />
+        )}
+        {locked && (
+          <span className="absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full border bg-secondary text-secondary-foreground">
+            <Lock className="size-3" strokeWidth={3} aria-hidden />
+          </span>
         )}
       </button>
     );
@@ -165,7 +179,7 @@ interface MapViewProps {
   itemHub: Hub | undefined;
   focus: (Point & { id: string }) | null;
   onSelect: (id: string) => void;
-  onHidden: (hidden: Filters["hidden"]) => void;
+  onShown: (shown: Filters["shown"]) => void;
   onPlace: (x: number, y: number) => void;
 }
 
@@ -181,7 +195,7 @@ export const MapView = ({
   itemHub,
   focus,
   onSelect,
-  onHidden,
+  onShown,
   onPlace,
 }: MapViewProps) => {
   const pane = useRef<HTMLDivElement>(null);
@@ -189,7 +203,7 @@ export const MapView = ({
   const behavior = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null);
   const [tiles, setTiles] = useState("[]");
   const [placing, setPlacing] = useState(false);
-  const { hidden, acts } = filters;
+  const { shown, acts } = filters;
   const sea = showsSea(filters);
   const width = sea ? world.width : landWidth;
   const shownTiles = JSON.parse(tiles) as MapTile[];
@@ -212,13 +226,13 @@ export const MapView = ({
         .filter(
           (pin) =>
             onMap(pin.area, pin.act, filters) &&
-            !hidden.includes(pin.layer) &&
+            shows(filters, pin.layer) &&
             !(
               pin.layer === "shop" &&
               shownHubs.some((hub) => sameSpot(pin, hub))
             ),
         ),
-    [filters, hidden, shownHubs],
+    [filters, shownHubs],
   );
   useEffect(() => {
     const element = pane.current!;
@@ -397,6 +411,7 @@ export const MapView = ({
               maybe={
                 !found.has(item.id) && !!item.stack && item.stack in unknown
               }
+              locked={isLocked(item, found)}
               found={found.has(item.id)}
               justFound={justFound === item.id}
               selected={selected === item.id}
@@ -425,9 +440,9 @@ export const MapView = ({
         </p>
       )}
       <MapControls
-        hidden={hidden}
+        shown={shown}
         placing={placing}
-        onHidden={onHidden}
+        onShown={onShown}
         onPlacing={setPlacing}
         onZoom={zoomBy}
         onShowAll={showAll}
