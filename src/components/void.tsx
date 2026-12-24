@@ -16,14 +16,14 @@ const tendril = (
 ): Tendril => ({ x, length, width, lean, hook, wave, period });
 
 const tendrils = [
-  tendril(191, 38, 4.8, 0.1, -2.7, 0.3, 5.3),
-  tendril(196, 25, 3.6, 0.1, 2.7, 0.35, 4.1),
-  tendril(202, 31, 1.7, -0.2, 0.9, 0.9, 6.7),
-  tendril(207, 15, 2.6, -0.3, -2.2, 0.3, 3.7),
-  tendril(247, 16, 2.6, 0.4, 2.2, 0.3, 3.9),
-  tendril(253, 32, 1.7, 0.1, -0.9, 0.9, 7.3),
-  tendril(257, 27, 3.8, -0.1, -2.8, 0.35, 4.7),
-  tendril(264, 38, 5, -0.35, 2.8, 0.3, 5.9),
+  tendril(187, 29, 4, 0.15, -2.6, 0.3, 5.3),
+  tendril(195, 43, 5.4, -0.1, 2.5, 0.3, 6.1),
+  tendril(200, 32, 1.5, -0.35, -1, 0.9, 6.7),
+  tendril(203, 19, 2.5, 0.35, 2.2, 0.4, 4.3),
+  tendril(225, 11, 1.9, 0.3, 2, 0.3, 4.9),
+  tendril(243, 14, 2.2, -0.5, -1.6, 0.35, 3.7),
+  tendril(253, 25, 1.6, 0.25, 1.1, 0.9, 7.3),
+  tendril(267, 28, 3.4, 0.1, -2.9, 0.35, 4.7),
 ];
 
 const threads = [
@@ -82,7 +82,7 @@ const Shade = ({
     >
       <path
         {...outline}
-        d={`M-2.6 4C-3 8 -4.6 9.6 ${-9 - flutter} ${9 + flutter * 2}Q-7 ${11 + flutter} -5.4 12L-7 40H7L5.4 12Q7 ${11 - flutter} ${9 - flutter} ${9 - flutter * 2}C4.6 9.6 3 8 2.6 4Z`}
+        d={`M-2.6 4C-3 7.5 ${-4.6 - flutter / 2} 9 ${-5.8 - flutter} 14L-7 40H7L${5.8 - flutter} 14C${4.6 - flutter / 2} 9 3 7.5 2.6 4Z`}
       />
       <g transform={`rotate(${tilt} 0 6)`}>
         <path {...outline} d={heads[kind]} />
