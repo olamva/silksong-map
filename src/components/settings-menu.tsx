@@ -1,4 +1,4 @@
-import { ListOrdered, Settings2 } from "lucide-react";
+import { ListOrdered, Percent, Settings2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,14 +13,18 @@ import { GameIcon } from "./game-icon.tsx";
 
 interface SettingsMenuProps {
   options: Filters;
+  percentOnly: boolean;
   onAct: (act: number) => void;
+  onPercentOnly: (on: boolean) => void;
   onOptions: (options: Omit<Filters, "act">) => void;
   onCounts: () => void;
 }
 
 export const SettingsMenu = ({
   options,
+  percentOnly,
   onAct,
+  onPercentOnly,
   onOptions,
   onCounts,
 }: SettingsMenuProps) => {
@@ -48,6 +52,15 @@ export const SettingsMenu = ({
         className="w-72 gap-0 p-2"
       >
         <ActToggle act={options.act} onAct={onAct} />
+        <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
+          <Percent className="size-7 p-0.5" aria-hidden />
+          Adds % only
+          <Switch
+            className="ml-auto"
+            checked={percentOnly}
+            onCheckedChange={onPercentOnly}
+          />
+        </label>
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
           <GameIcon icon="settings-sea-of-sorrow" className="size-7" />
           Sea of Sorrow

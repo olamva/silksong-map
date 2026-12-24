@@ -7,7 +7,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Switch } from "@/components/ui/switch";
 import { groupName, isTab, type Place, type Tab } from "../places.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
@@ -50,8 +49,6 @@ interface FilterPanelProps extends RosariesProps {
   place: Place;
   missing: number;
   search: string;
-  percentOnly: boolean;
-  onPercentOnly: (on: boolean) => void;
   onTab: (tab: Tab) => void;
   onBack: () => void;
   onSearch: (search: string) => void;
@@ -64,44 +61,36 @@ export const FilterPanel = ({
   cost,
   rewards,
   search,
-  percentOnly,
-  onPercentOnly,
   onTab,
   onBack,
   onSearch,
   onSearchFocus,
 }: FilterPanelProps) => (
   <div className="grid gap-2 px-4 md:max-lg:grid-cols-2">
-    <div className="flex gap-3">
-      <InputGroup className="pointer-coarse:h-11">
-        <InputGroupAddon>
-          <Search aria-hidden />
-        </InputGroupAddon>
-        <InputGroupInput
-          type="text"
-          inputMode="search"
-          placeholder="Search"
-          aria-label="Search"
-          value={search}
-          onFocus={onSearchFocus}
-          onChange={(event) => onSearch(event.target.value)}
-        />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            size="icon-sm"
-            className={cn("pointer-coarse:size-9", !search && "invisible")}
-            aria-label="Clear search"
-            onClick={() => onSearch("")}
-          >
-            <X />
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-      <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
-        % only
-        <Switch checked={percentOnly} onCheckedChange={onPercentOnly} />
-      </label>
-    </div>
+    <InputGroup className="pointer-coarse:h-11">
+      <InputGroupAddon>
+        <Search aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="text"
+        inputMode="search"
+        placeholder="Search"
+        aria-label="Search"
+        value={search}
+        onFocus={onSearchFocus}
+        onChange={(event) => onSearch(event.target.value)}
+      />
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton
+          size="icon-sm"
+          className={cn("pointer-coarse:size-9", !search && "invisible")}
+          aria-label="Clear search"
+          onClick={() => onSearch("")}
+        >
+          <X />
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
     {isTab(place) ? (
       <Segmented
         label="Browse by"

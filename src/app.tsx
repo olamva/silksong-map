@@ -175,7 +175,9 @@ export const App = () => {
     >
       <SettingsMenu
         options={filters}
+        percentOnly={percentOnly}
         onAct={setAct}
+        onPercentOnly={setPercentOnly}
         onOptions={saves.setOptions}
         onCounts={() => setShowCounts(true)}
       />
@@ -192,8 +194,6 @@ export const App = () => {
       found={found}
       unknown={unknown}
       search={search}
-      percentOnly={percentOnly}
-      onPercentOnly={setPercentOnly}
       selected={active}
       onTab={goTo}
       onEnter={enter}
