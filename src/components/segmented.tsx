@@ -30,7 +30,7 @@ export const Segmented = <T extends string>({
         className,
       )}
       value={[value]}
-      onValueChange={([next = value]) => onChange(next as T)}
+      onValueChange={([next]) => next && onChange(next as T)}
     >
       <span
         aria-hidden
