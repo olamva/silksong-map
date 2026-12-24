@@ -178,7 +178,6 @@ export const App = () => {
       total={total}
       share={share}
       max={max}
-      act={act}
       onOpen={() => setShowSaves(true)}
     >
       <SettingsMenu

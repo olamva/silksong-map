@@ -15,7 +15,6 @@ interface SaveSummaryProps {
   total: number;
   share: number;
   max: number;
-  act: number;
   onOpen: () => void;
   children: ReactNode;
 }
@@ -27,7 +26,6 @@ export const SaveSummary = ({
   total,
   share,
   max,
-  act,
   onOpen,
   children,
 }: SaveSummaryProps) => (
@@ -68,7 +66,7 @@ export const SaveSummary = ({
           <PopoverTrigger
             openOnHover
             delay={0}
-            aria-label={`Act ${act} max ${max}%`}
+            aria-label={`Max ${max}%`}
             className="group absolute inset-x-0 -inset-y-1 outline-none after:absolute after:inset-x-0 after:top-full after:h-3"
           >
             <span
@@ -85,7 +83,7 @@ export const SaveSummary = ({
             alignOffset={({ anchor }) => anchor.width * (max / total - 0.5)}
             className="w-auto flex-row gap-1.5 px-2 py-1.5 whitespace-nowrap text-muted-foreground tabular-nums"
           >
-            Act {act} max
+            Max
             <span className="font-medium text-foreground">{max}%</span>
           </PopoverContent>
         </Popover>
