@@ -7,35 +7,17 @@ const rise: Track = [
   [0.35, 0.5],
   [1, 0.52],
   [1.2, 0.76],
-  [2.3, 0.74],
-  [2.5, 1.06],
-  [2.7, 0.97],
-  [2.9, 1],
+  [2.3, 0.76],
+  [2.8, 1],
   [6.3, 1],
   [7.5, 0],
 ];
 
-const stretch: Track = [
-  [2.3, 1],
-  [2.42, 1.1],
-  [2.62, 0.94],
-  [2.8, 1],
-];
-
 const tilt: Track = [
-  [1.2, 0],
-  [1.4, -5],
-  [1.8, -5],
-  [1.95, 6],
-  [2.3, 6],
-  [2.5, 0],
   [3.2, 0],
-  [3.4, -8],
-  [4.1, -7],
-  [4.4, 0],
-  [4.7, 5],
-  [5.7, 4],
-  [6.2, 0],
+  [3.5, -6],
+  [4.1, -6],
+  [4.6, 0],
 ];
 
 const gazeX: Track = [
@@ -85,16 +67,12 @@ const at = (track: Track, time: number) => {
 };
 
 export const shadePose = (time: number) => ({
-  sink:
-    (1 - at(rise, time)) * 30 +
-    0.4 * Math.sin(time * 1.7) +
-    0.3 * Math.sin(time * 2.9),
-  stretch: at(stretch, time),
-  tilt: at(tilt, time) + 1.2 * Math.sin(Math.min(time * 2.3, 4 * Math.PI)),
+  sink: (1 - at(rise, time)) * 30 + 0.4 * Math.sin(time * 1.7),
+  tilt: at(tilt, time),
   gazeX: at(gazeX, time),
   gazeY: at(gazeY, time),
   open: at(open, time),
-  flutter: Math.sin(time * 5) * 0.8 + Math.sin(time * 8.3) * 0.5,
+  flutter: 0.5 * Math.sin(time * 1.6),
 });
 
 export const shadeVisit = (now: number, delay: number) => {

@@ -78,12 +78,12 @@ const Shade = ({
   rim,
   time,
 }: ShadeProps) => {
-  const { sink, stretch, tilt, gazeX, gazeY, open, flutter } = shadePose(time);
+  const { sink, tilt, gazeX, gazeY, open, flutter } = shadePose(time);
   const outline = { stroke: rim, strokeWidth: 0.7, paintOrder: "stroke" };
 
   return (
     <g
-      transform={`translate(${x} ${y}) scale(${scale}) translate(0 ${sink}) scale(${2 - stretch} ${stretch})`}
+      transform={`translate(${x} ${y}) scale(${scale}) translate(0 ${sink})`}
       fill={fill}
     >
       <path
@@ -205,9 +205,6 @@ export const Void = ({ active }: { active: boolean }) => {
         ))}
       </g>
       <g clipPath="url(#void)">
-        {visit !== null && (
-          <Shade kind="knight" x={257} y={31} rim="#68707b" time={visit} />
-        )}
         {drops.map(({ x, r }, index) => (
           <circle
             key={x}
@@ -218,6 +215,9 @@ export const Void = ({ active }: { active: boolean }) => {
             style={{ animationDelay: `${index * -1.9}s` }}
           />
         ))}
+        {visit !== null && (
+          <Shade kind="knight" x={257} y={31} rim="#68707b" time={visit} />
+        )}
         <path
           className="wave"
           d="M156 50V43q6 -1.6 12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0V50Z"
