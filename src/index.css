@@ -164,10 +164,10 @@
 
 @keyframes tendril {
   from {
-    transform: rotate(-11deg);
+    transform: rotate(calc(var(--bend) - 7deg));
   }
   to {
-    transform: rotate(11deg);
+    transform: rotate(calc(var(--bend) + 7deg));
   }
 }
 
@@ -177,41 +177,53 @@
   }
 }
 
-@keyframes wisp {
-  from {
+@keyframes drop {
+  0% {
     transform: none;
   }
+  70% {
+    transform: translate(2px, -30px);
+  }
+  100% {
+    transform: translate(-1px, -42px) scale(0);
+  }
+}
+
+@keyframes thread {
+  from {
+    transform: skewX(-8deg);
+  }
   to {
-    transform: translate(3px, -34px) scale(0);
+    transform: skewX(8deg);
   }
 }
 
 @keyframes shade {
   0%,
-  90%,
+  96%,
   100% {
-    transform: translateY(15px);
+    transform: translateY(32px);
   }
-  10%,
-  80% {
+  12%,
+  84% {
     transform: none;
   }
 }
 
 @keyframes gaze {
   0%,
-  25%,
-  75%,
+  22%,
+  52%,
   100% {
     transform: none;
   }
-  32%,
+  28%,
   46% {
-    transform: translateX(-3.5px);
+    transform: translate(-0.9px, 0.3px);
   }
-  53%,
-  68% {
-    transform: translateX(3.5px);
+  60%,
+  84% {
+    transform: translate(0.4px, -2px);
   }
 }
 
@@ -249,31 +261,30 @@
 }
 
 .tendril {
-  transform: rotate(6deg);
-  animation: tendril 1.6s ease-in-out infinite alternate;
+  transform: rotate(var(--bend));
+  animation: tendril 2.2s ease-in-out infinite alternate;
 }
 
 .wave {
-  animation: wave 4s linear infinite;
+  animation: wave 7s linear infinite;
 }
 
-.wave-back {
-  animation-duration: 6s;
-  animation-direction: reverse;
+.thread {
+  animation: thread 4s ease-in-out infinite alternate;
 }
 
-.wisp {
+.drop {
   transform-box: fill-box;
   transform-origin: center;
-  animation: wisp 4.4s ease-in infinite;
+  animation: drop 9s linear infinite;
 }
 
 .shade {
-  animation: shade 9s ease-in-out infinite;
+  animation: shade 11s ease-in-out infinite backwards;
 }
 
 .gaze {
-  animation: gaze 9s ease-in-out infinite;
+  animation: gaze 11s ease-in-out infinite;
 }
 
 .eyes {
@@ -297,7 +308,8 @@
   .spore,
   .tendril,
   .wave,
-  .wisp,
+  .thread,
+  .drop,
   .shade,
   .gaze,
   .eyes,
