@@ -99,10 +99,7 @@ export const SaveTransfer = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Replace {name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {progress.found.length} found items become{" "}
-              {pending?.found.length ?? 0}, and {progress.markers.length}{" "}
-              markers become {pending?.markers.length ?? 0}. You cannot undo
-              this.
+              You cannot undo this.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
