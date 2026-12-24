@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { MapIcon, Search, Shapes, X } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -8,10 +9,24 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { groupName, isTab, type Place, type Tab } from "../places.ts";
+import { BackButton } from "./back-button.tsx";
 import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
 
-const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
+const tabs: Record<Tab, ReactNode> = {
+  type: (
+    <>
+      <Shapes aria-hidden />
+      Types
+    </>
+  ),
+  area: (
+    <>
+      <MapIcon aria-hidden />
+      Areas
+    </>
+  ),
+};
 
 interface RosariesProps {
   cost: number | null;
@@ -25,7 +40,7 @@ const Rosaries = ({ cost, rewards }: RosariesProps) => {
     cost === null ? (rewards ?? 0) : Math.max(0, cost - (rewards ?? 0));
 
   return (
-    <p className="flex h-7 items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums md:max-lg:col-span-2">
+    <p className="flex h-7 items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
       {both ? (
         <>
           <span>Cost {cost.toLocaleString("en")}</span>
@@ -65,54 +80,100 @@ export const FilterPanel = ({
   onBack,
   onSearch,
   onSearchFocus,
-}: FilterPanelProps) => (
-  <div className="grid gap-2 px-4 md:max-lg:grid-cols-2">
-    <InputGroup className="pointer-coarse:h-11">
-      <InputGroupAddon>
-        <Search aria-hidden />
-      </InputGroupAddon>
-      <InputGroupInput
-        type="text"
-        inputMode="search"
-        placeholder="Search"
-        aria-label="Search"
-        value={search}
-        onFocus={onSearchFocus}
-        onChange={(event) => onSearch(event.target.value)}
-      />
-      <InputGroupAddon align="inline-end">
-        <InputGroupButton
-          size="icon-sm"
-          className={cn("pointer-coarse:size-9", !search && "invisible")}
-          aria-label="Clear search"
-          onClick={() => onSearch("")}
-        >
-          <X />
-        </InputGroupButton>
-      </InputGroupAddon>
-    </InputGroup>
-    {isTab(place) ? (
-      <Segmented
-        label="Browse by"
-        className="w-full"
-        value={place}
-        options={tabs}
-        onChange={onTab}
-      />
-    ) : (
-      <Button
-        variant="ghost"
-        className="-mx-2 justify-start px-2 pointer-coarse:h-11"
-        aria-label={`Back from ${groupName(place)}`}
-        onClick={onBack}
-      >
-        <ChevronLeft aria-hidden />
-        {groupName(place)}
-        <span className="ml-auto font-normal text-muted-foreground tabular-nums">
-          {missing || ""}
-        </span>
-      </Button>
-    )}
-    <Rosaries cost={cost} rewards={rewards} />
-  </div>
-);
+}: FilterPanelProps) => {
+  const [opened, setOpened] = useState<Place | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const searching = opened === place || !!search;
+
+  return (
+    <div className="grid gap-2 px-4">
+      <div className="flex items-center gap-3">
+        {!isTab(place) && (
+          <div className="flex animate-in duration-200 fade-in-50 motion-reduce:animate-none">
+            <BackButton onClick={onBack} />
+          </div>
+        )}
+        <div className="relative min-w-0 flex-1">
+          <div inert={searching} className="flex items-center gap-3">
+            {isTab(place) ? (
+              <Segmented
+                label="Browse by"
+                className="flex-1 animate-in duration-200 fade-in-50 motion-reduce:animate-none"
+                value={place}
+                options={tabs}
+                onChange={onTab}
+              />
+            ) : (
+              <h2
+                key={place}
+                className="flex min-w-0 flex-1 animate-in duration-200 fade-in-50 motion-reduce:animate-none items-baseline gap-2 text-base font-medium"
+              >
+                <span className="truncate">{groupName(place)}</span>
+                <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                  {missing || ""}
+                </span>
+              </h2>
+            )}
+            <Button
+              variant="outline"
+              size="icon"
+              className="pointer-coarse:size-11"
+              tabIndex={-1}
+              aria-hidden
+              title="Search"
+              onClick={() => input.current?.focus()}
+            >
+              <Search />
+            </Button>
+          </div>
+          <div
+            key={place}
+            className={cn(
+              "absolute inset-0 bg-(--panel) transition-[clip-path] duration-250 ease-out motion-reduce:transition-none",
+              searching
+                ? "[clip-path:inset(-4px)]"
+                : "[clip-path:inset(-4px_0_-4px_100%)]",
+            )}
+          >
+            <InputGroup className="pointer-coarse:h-11">
+              <InputGroupAddon>
+                <Search aria-hidden />
+              </InputGroupAddon>
+              <InputGroupInput
+                ref={input}
+                type="text"
+                inputMode="search"
+                placeholder={
+                  isTab(place) ? "Search" : `Search ${groupName(place)}`
+                }
+                aria-label="Search"
+                value={search}
+                onFocus={() => {
+                  setOpened(place);
+                  onSearchFocus();
+                }}
+                onBlur={() => setOpened(null)}
+                onChange={(event) => onSearch(event.target.value)}
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-sm"
+                  className="pointer-coarse:size-9"
+                  tabIndex={searching ? 0 : -1}
+                  aria-label="Close search"
+                  onClick={() => {
+                    onSearch("");
+                    input.current?.blur();
+                  }}
+                >
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </div>
+        </div>
+      </div>
+      <Rosaries cost={cost} rewards={rewards} />
+    </div>
+  );
+};

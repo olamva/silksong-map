@@ -26,7 +26,7 @@ export const Segmented = <T extends string>({
       spacing={0}
       aria-label={label}
       className={cn(
-        "relative h-8 bg-muted p-[3px] pointer-coarse:h-11",
+        "relative h-8 border border-input bg-input/30 p-0.5 pointer-coarse:h-11",
         className,
       )}
       value={[value]}
@@ -34,9 +34,9 @@ export const Segmented = <T extends string>({
     >
       <span
         aria-hidden
-        className="absolute inset-y-[3px] left-[3px] rounded-md bg-background shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+        className="absolute inset-y-0.5 left-0.5 rounded-md bg-background shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
         style={{
-          width: `calc((100% - 6px) / ${ids.length})`,
+          width: `calc((100% - 4px) /${ids.length})`,
           transform: `translateX(${ids.indexOf(value) * 100}%)`,
         }}
       />

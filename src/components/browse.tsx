@@ -75,40 +75,45 @@ export const Browse = ({
         onSearch={onSearch}
         onSearchFocus={onSearchFocus}
       />
-      <ScrollArea
-        key={key}
-        className="mt-2 min-h-0 flex-1"
-        viewportRef={(viewport) => {
-          if (!viewport) return;
-          viewport.scrollTop = scrolled.current[key] ?? 0;
-          viewport.onscroll = () =>
-            (scrolled.current[key] = viewport.scrollTop);
-        }}
+      <div
+        key={place}
+        className="flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-50 motion-reduce:animate-none"
       >
-        <div className="pb-(--offscreen)">
-          {isTab(place) && !term ? (
-            <PlaceIndex
-              tab={place}
-              items={reachable}
-              markers={markers.length}
-              found={found}
-              unknown={unknown}
-              onEnter={onEnter}
-            />
-          ) : (
-            <ItemList
-              place={place}
-              items={visible}
-              markers={listed}
-              found={found}
-              unknown={unknown}
-              selected={selected}
-              onToggle={onToggle}
-              onShow={onShow}
-            />
-          )}
-        </div>
-      </ScrollArea>
+        <ScrollArea
+          key={key}
+          className="mt-2 min-h-0 flex-1"
+          viewportRef={(viewport) => {
+            if (!viewport) return;
+            viewport.scrollTop = scrolled.current[key] ?? 0;
+            viewport.onscroll = () =>
+              (scrolled.current[key] = viewport.scrollTop);
+          }}
+        >
+          <div className="pb-(--offscreen)">
+            {isTab(place) && !term ? (
+              <PlaceIndex
+                tab={place}
+                items={reachable}
+                markers={markers.length}
+                found={found}
+                unknown={unknown}
+                onEnter={onEnter}
+              />
+            ) : (
+              <ItemList
+                place={place}
+                items={visible}
+                markers={listed}
+                found={found}
+                unknown={unknown}
+                selected={selected}
+                onToggle={onToggle}
+                onShow={onShow}
+              />
+            )}
+          </div>
+        </ScrollArea>
+      </div>
     </>
   );
 };
