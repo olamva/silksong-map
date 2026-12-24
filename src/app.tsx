@@ -168,10 +168,8 @@ export const App = () => {
     >
       <SettingsMenu
         options={filters}
-        progress={progress}
         onAct={setAct}
         onOptions={saves.setOptions}
-        onReplace={(next) => setProgress(() => next)}
         onCounts={() => setShowCounts(true)}
       />
     </SaveSummary>
@@ -326,12 +324,14 @@ export const App = () => {
         open={showSaves}
         saves={saves.live.length ? saves.live : [save]}
         active={save}
+        progress={progress}
         status={saves.status}
         onOpenChange={setShowSaves}
         onSelect={saves.select}
         onAdd={saves.add}
         onRename={saves.rename}
         onRemove={saves.remove}
+        onReplace={(next) => setProgress(() => next)}
       />
       <Toaster theme="dark" position="top-center" />
     </div>
