@@ -242,6 +242,7 @@ export const App = () => {
       id={`${save.id} ${saves.ready} ${act}`}
       act={act}
       place={place}
+      counted={counted}
       reachable={reachable}
       visible={visible}
       markers={markers}
