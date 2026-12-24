@@ -85,7 +85,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 grid grid-cols-2 gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:group-data-[size=default]/alert-dialog-content:flex sm:group-data-[size=default]/alert-dialog-content:justify-end pointer-coarse:*:h-11",
+        "grid grid-cols-2 gap-2 sm:group-data-[size=default]/alert-dialog-content:flex sm:group-data-[size=default]/alert-dialog-content:justify-end pointer-coarse:*:h-11",
         className,
       )}
       {...props}
