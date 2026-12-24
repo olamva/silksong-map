@@ -10,6 +10,8 @@ The map images, icons and marker positions come from two MIT projects that read 
 
 The quill icons come from another MIT project, [Silksong Completionist](https://github.com/Br3zzly/silksong-completionist), Copyright (c) 2025 Br3zzly, Sai Kishore Komanduri.
 
+The icons of the maps from map machines come from [Silksong Webweaver](https://github.com/alleriaJY/silksong-webweaver). The positions of the map machines come from [MapGenie](https://mapgenie.io/hollow-knight-silksong/maps/pharloom).
+
 The custom marker icons and the necklace icons come from the Hollow Knight Wiki: [Map and Quill](<https://hollowknight.wiki/w/Map_and_Quill_(Silksong)>) and [Rosary Necklace](https://hollowknight.wiki/w/Rosary_Necklace).
 
 ## MIT License
