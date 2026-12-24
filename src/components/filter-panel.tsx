@@ -1,5 +1,6 @@
-import { Search, X } from "lucide-react";
-import { useState } from "react";
+import { cn } from "cn";
+import { MapIcon, Search, Shapes, X } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -12,7 +13,20 @@ import { BackButton } from "./back-button.tsx";
 import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
 
-const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
+const tabs: Record<Tab, ReactNode> = {
+  type: (
+    <>
+      <Shapes aria-hidden />
+      Types
+    </>
+  ),
+  area: (
+    <>
+      <MapIcon aria-hidden />
+      Areas
+    </>
+  ),
+};
 
 interface RosariesProps {
   cost: number | null;
@@ -48,6 +62,7 @@ const Rosaries = ({ cost, rewards }: RosariesProps) => {
 
 interface FilterPanelProps extends RosariesProps {
   place: Place;
+  enter?: string;
   missing: number;
   search: string;
   onTab: (tab: Tab) => void;
@@ -58,6 +73,7 @@ interface FilterPanelProps extends RosariesProps {
 
 export const FilterPanel = ({
   place,
+  enter,
   missing,
   cost,
   rewards,
@@ -68,59 +84,35 @@ export const FilterPanel = ({
   onSearchFocus,
 }: FilterPanelProps) => {
   const [opened, setOpened] = useState<Place | null>(null);
-  const close = () => setOpened(null);
+  const input = useRef<HTMLInputElement>(null);
+  const searching = opened === place || !!search;
 
   return (
     <div className="grid gap-2 px-4">
       <div className="flex items-center gap-3">
-        {!isTab(place) && <BackButton onClick={onBack} />}
-        {opened === place || search ? (
-          <InputGroup className="flex-1 transition-[clip-path] duration-200 ease-out [clip-path:inset(-4px)] motion-reduce:transition-none pointer-coarse:h-11 starting:[clip-path:inset(-4px_-4px_-4px_calc(100%-2.75rem))]">
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="text"
-              inputMode="search"
-              autoFocus={!search}
-              placeholder={
-                isTab(place) ? "Search" : `Search ${groupName(place)}`
-              }
-              aria-label="Search"
-              value={search}
-              onFocus={() => {
-                setOpened(place);
-                onSearchFocus();
-              }}
-              onBlur={close}
-              onChange={(event) => onSearch(event.target.value)}
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                size="icon-sm"
-                className="pointer-coarse:size-9"
-                aria-label="Close search"
-                onClick={() => {
-                  onSearch("");
-                  close();
-                }}
-              >
-                <X />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-        ) : (
-          <>
+        {!isTab(place) && (
+          <div className={cn("flex", enter)}>
+            <BackButton onClick={onBack} />
+          </div>
+        )}
+        <div className="relative min-w-0 flex-1">
+          <div inert={searching} className="flex items-center gap-3">
             {isTab(place) ? (
               <Segmented
                 label="Browse by"
-                className="flex-1"
+                className={cn("flex-1", enter)}
                 value={place}
                 options={tabs}
                 onChange={onTab}
               />
             ) : (
-              <h2 className="flex min-w-0 flex-1 items-baseline gap-2 text-base font-medium">
+              <h2
+                key={place}
+                className={cn(
+                  "flex min-w-0 flex-1 items-baseline gap-2 text-base font-medium",
+                  enter,
+                )}
+              >
                 <span className="truncate">{groupName(place)}</span>
                 <span className="text-sm font-normal text-muted-foreground tabular-nums">
                   {missing || ""}
@@ -131,14 +123,60 @@ export const FilterPanel = ({
               variant="outline"
               size="icon"
               className="pointer-coarse:size-11"
-              aria-label="Search"
+              tabIndex={-1}
+              aria-hidden
               title="Search"
-              onClick={() => setOpened(place)}
+              onClick={() => input.current?.focus()}
             >
               <Search />
             </Button>
-          </>
-        )}
+          </div>
+          <div
+            key={place}
+            className={cn(
+              "absolute inset-0 bg-(--panel) transition-[clip-path] duration-250 ease-out motion-reduce:transition-none",
+              searching
+                ? "[clip-path:inset(-4px)]"
+                : "[clip-path:inset(-4px_0_-4px_100%)]",
+            )}
+          >
+            <InputGroup className="pointer-coarse:h-11">
+              <InputGroupAddon>
+                <Search aria-hidden />
+              </InputGroupAddon>
+              <InputGroupInput
+                ref={input}
+                type="text"
+                inputMode="search"
+                placeholder={
+                  isTab(place) ? "Search" : `Search ${groupName(place)}`
+                }
+                aria-label="Search"
+                value={search}
+                onFocus={() => {
+                  setOpened(place);
+                  onSearchFocus();
+                }}
+                onBlur={() => setOpened(null)}
+                onChange={(event) => onSearch(event.target.value)}
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  size="icon-sm"
+                  className="pointer-coarse:size-9"
+                  tabIndex={searching ? 0 : -1}
+                  aria-label="Close search"
+                  onClick={() => {
+                    onSearch("");
+                    input.current?.blur();
+                  }}
+                >
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </div>
+        </div>
       </div>
       <Rosaries cost={cost} rewards={rewards} />
     </div>
