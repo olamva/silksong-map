@@ -62,7 +62,6 @@ const Rosaries = ({ cost, rewards }: RosariesProps) => {
 
 interface FilterPanelProps extends RosariesProps {
   place: Place;
-  enter?: string;
   missing: number;
   search: string;
   onTab: (tab: Tab) => void;
@@ -73,7 +72,6 @@ interface FilterPanelProps extends RosariesProps {
 
 export const FilterPanel = ({
   place,
-  enter,
   missing,
   cost,
   rewards,
@@ -91,7 +89,7 @@ export const FilterPanel = ({
     <div className="grid gap-2 px-4">
       <div className="flex items-center gap-3">
         {!isTab(place) && (
-          <div className={cn("flex", enter)}>
+          <div className="flex animate-in duration-200 fade-in-50 motion-reduce:animate-none">
             <BackButton onClick={onBack} />
           </div>
         )}
@@ -100,7 +98,7 @@ export const FilterPanel = ({
             {isTab(place) ? (
               <Segmented
                 label="Browse by"
-                className={cn("flex-1", enter)}
+                className="flex-1 animate-in duration-200 fade-in-50 motion-reduce:animate-none"
                 value={place}
                 options={tabs}
                 onChange={onTab}
@@ -108,10 +106,7 @@ export const FilterPanel = ({
             ) : (
               <h2
                 key={place}
-                className={cn(
-                  "flex min-w-0 flex-1 items-baseline gap-2 text-base font-medium",
-                  enter,
-                )}
+                className="flex min-w-0 flex-1 animate-in duration-200 fade-in-50 motion-reduce:animate-none items-baseline gap-2 text-base font-medium"
               >
                 <span className="truncate">{groupName(place)}</span>
                 <span className="text-sm font-normal text-muted-foreground tabular-nums">
