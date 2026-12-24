@@ -2,7 +2,7 @@ import type { AreaId } from "./areas.ts";
 import { items } from "./items.ts";
 import type { Filters } from "./progress.ts";
 
-type World = Pick<Filters, "acts" | "dlc">;
+type World = Pick<Filters, "act" | "dlc">;
 
 const itemsIn = (area: AreaId) => items.filter((item) => item.area === area);
 
@@ -11,14 +11,9 @@ export const areaAct = (area: AreaId) =>
 
 const inSea = (area: AreaId) => itemsIn(area).every(({ dlc }) => dlc);
 
-const lastAct = (acts: number[]) => (acts.length ? Math.max(...acts) : 3);
+export const landView = (act: number) => (act < 3 ? `act-${act}` : "all");
 
-export const landView = (acts: number[]) =>
-  !acts.length || (acts.includes(2) && acts.includes(3))
-    ? "all"
-    : `act-${lastAct(acts)}`;
+export const showsSea = ({ act, dlc }: World) => dlc && act > 1;
 
-export const showsSea = ({ acts, dlc }: World) => dlc && lastAct(acts) > 1;
-
-export const onMap = (area: AreaId, act: number, { acts, dlc }: World) =>
-  act <= lastAct(acts) && (dlc || !inSea(area));
+export const onMap = (area: AreaId, from: number, { act, dlc }: World) =>
+  from <= act && (dlc || !inSea(area));

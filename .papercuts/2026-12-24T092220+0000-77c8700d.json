@@ -1,0 +1,14 @@
+{
+  "id": "77c8700d",
+  "ts": "2026-12-24T09:22:20+00:00",
+  "text": "Artifact quickstart returns HTTP 401 'OAuth access token is invalid', so no page can be published",
+  "tags": [
+    "artifact",
+    "tools"
+  ],
+  "who": "agent",
+  "model": "opus-5.6",
+  "session": "cd548ea3",
+  "where": "/Users/olavassbotn/.t3/worktrees/silksong-map/t3-bcf2c5bb-2dc87a0961850ed2",
+  "branch": "t3/simplify-map-filtering"
+}

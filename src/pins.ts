@@ -11,7 +11,13 @@ export const layers = {
 
 export type Layer = keyof typeof layers;
 
-export const layerIds = Object.keys(layers) as Layer[];
+export const mapLayers = {
+  found: "Found items",
+  marker: "My markers",
+  ...layers,
+};
+
+export type MapLayer = keyof typeof mapLayers;
 
 export const pins = data as [
   layer: Layer,

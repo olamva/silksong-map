@@ -1,0 +1,14 @@
+{
+  "id": "a93e4303",
+  "ts": "2026-12-24T09:22:21+00:00",
+  "text": "html_preview and html_render refuse path and local images outside full-access threads, so a 400 KB page cannot be shown inline",
+  "tags": [
+    "preview",
+    "tools"
+  ],
+  "who": "agent",
+  "model": "opus-5.6",
+  "session": "cd548ea3",
+  "where": "/Users/olavassbotn/.t3/worktrees/silksong-map/t3-bcf2c5bb-2dc87a0961850ed2",
+  "branch": "t3/simplify-map-filtering"
+}

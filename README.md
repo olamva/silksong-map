@@ -31,12 +31,16 @@ Relics, mementos, keys, quest items and wishes add no percent.
 `stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish. A found wish also finds its quest items. `needs` is set on a wish that needs only some of them. `gives` links a wish or a boss to the item that it rewards. A found wish or boss also finds that item, and the found item also finds its wish and boss. `reward` names a reward that is not in the list. `after` lists the items that the player must find or complete first. A reward also gets the `after` of the wish or boss that gives it.
 `src/pins.json` holds the benches, Bellways, Ventricas, Seaswimmers and shops.
 
-The map images, icons and positions come from the game files. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) names the sources.
+The map images, icons and positions come from the game files. [third-party-notices.txt](public/third-party-notices.txt) names the sources. The site serves this file.
 `act` is the first Act in which the item is available.
 An area is on the map from the first Act that has an item in it. `src/pins.json` holds the Act of each pin.
-`public/map` has one land map for each state of the world: `act-1`, `act-2`, `act-3` with the fallen Cradle, and `all`. Rooms that stay sealed until Act 3, such as the upper east of Far Fields, are only on the last two.
+`public/map` has one land map for each state of the world: `act-1`, `act-2`, and `all` for Act 3. `act-3`, with the fallen Cradle, is not in use. Rooms that stay sealed until Act 3, such as the upper east of Far Fields, are only on the last two.
 `sea` holds the Sea of Sorrow areas and the way past Fleatopia, and lies on top.
 `x` and `y` are pixels of `public/map/all/base.webp`. The numbered tiles are the same map at twice the size.
 
 To compare the data with a new version of the item list, find the script chunk of the site that contains `Bell Beast`.
 Then run `pnpm extract <chunk.js> <out.json>`.
+
+## License
+
+The code has the [MIT License](LICENSE). The license does not cover the content from Hollow Knight: Silksong, which is © Team Cherry.
