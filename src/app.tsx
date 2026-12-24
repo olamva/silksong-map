@@ -163,6 +163,8 @@ export const App = () => {
   const closeDetails = () => setShowDetails(false);
   const settle = () => setSheet((last) => (last === "full" ? "half" : last));
   const enter = (group: Group) => {
+    const [only, another] = reachable.filter(({ cat }) => cat === group);
+    if (only && !another) return showOnMap(only.id);
     setShowDetails(false);
     goTo(group === place ? tab : group);
   };
