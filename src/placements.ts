@@ -11,6 +11,11 @@ const hubAt = (spot: Point) => hubs.find((hub) => sameSpot(hub, spot));
 export const pinId = ([layer, x, y]: (typeof pins)[number]) =>
   `${layer}-${x}-${y}`;
 
+export const pinSpots = pins.map((pin) => {
+  const [layer, x, y, area, act, name] = pin;
+  return { id: pinId(pin), layer, x, y, area, act, name };
+});
+
 export const spots = [
   ...hubs.map(({ id, x, y }) => ({ id, x, y, size: 40 })),
   ...items

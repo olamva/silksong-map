@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { areaIds } from "../src/areas.ts";
-import { groupings } from "../src/groups.ts";
 import { fillHubs } from "../src/hubs.ts";
-import { type Category, items, stacks } from "../src/items.ts";
-import { visibleTiles } from "../src/layout.ts";
+import { items, stacks } from "../src/items.ts";
+import { frameOf, visibleTiles } from "../src/layout.ts";
 import { pins } from "../src/pins.ts";
+import { inPlace, isPlace, sectionsOf } from "../src/places.ts";
 import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
   gamePercent,
@@ -14,10 +14,8 @@ import {
   isLocked,
   matches,
   maxPercent,
-  noFilters,
   parseProgress,
   resolveFound,
-  shows,
   toggleFound,
 } from "../src/progress.ts";
 import { areaAct, landView, onMap } from "../src/views.ts";
@@ -171,20 +169,14 @@ test("a full count finds the wishes of its rewards, and each can be unmarked", (
   assert.deepEqual(unknown, {});
 });
 
-test("the maximum adds what the filters show to what is found", () => {
-  const max = (filters: Partial<typeof noFilters>, unknown = {}) =>
-    maxPercent(
-      items,
-      { ...noFilters, ...filters },
-      new Set(["compass"]),
-      unknown,
-    );
-  const only = (cat: Category) => ({ shown: [cat] });
-  assert.equal(max({}), 107);
-  assert.equal(max({ status: "found" }), 107);
-  assert.equal(max(only("heart")), 4);
-  assert.equal(max(only("heart"), { "mask-shard": 8 }), 6);
-  assert.ok(max(only("wish")) > 1);
+test("the maximum adds what the chosen act offers to what is found", () => {
+  const max = (act: number, found: string[] = [], unknown = {}) =>
+    maxPercent(items, act, new Set(found), unknown);
+  assert.equal(max(3), 107);
+  assert.ok(max(1) < max(2));
+  assert.ok(max(2) < max(3));
+  const late = items.filter(({ act }) => act === 3).map(({ id }) => id);
+  assert.equal(max(2, late), 107);
 });
 
 test("Berry Picking proves only 3 of the 7 Mossberries", () => {
@@ -290,26 +282,34 @@ test("each item has its icon file", () => {
 });
 
 test("a later act and the DLC open more of the map", () => {
-  const names = (acts: number[], dlc: boolean) =>
-    areaIds.filter((id) => onMap(id, areaAct(id), { acts, dlc }));
-  assert.ok(!names([1], true).includes("cradle"));
-  assert.ok(!names([1], true).includes("pharloom-bay"));
-  assert.ok(names([2], true).includes("pharloom-bay"));
-  assert.ok(!names([2], true).includes("abyss"));
-  assert.ok(!names([], false).includes("pharloom-bay"));
-  assert.ok(names([], false).includes("bellhart"));
-  assert.deepEqual(names([], true), areaIds);
+  const names = (act: number, dlc: boolean) =>
+    areaIds.filter((id) => onMap(id, areaAct(id), { act, dlc }));
+  assert.ok(!names(1, true).includes("cradle"));
+  assert.ok(!names(1, true).includes("pharloom-bay"));
+  assert.ok(names(2, true).includes("pharloom-bay"));
+  assert.ok(!names(2, true).includes("abyss"));
+  assert.ok(!names(3, false).includes("pharloom-bay"));
+  assert.ok(names(3, false).includes("bellhart"));
+  assert.deepEqual(names(3, true), areaIds);
 });
 
-test("only Act 3 without Act 2 shows the fallen Cradle", () => {
-  assert.deepEqual([[], [1], [1, 2], [3], [1, 3], [2, 3]].map(landView), [
-    "all",
-    "act-1",
-    "act-2",
-    "act-3",
-    "act-3",
-    "all",
-  ]);
+test("each act has its land map", () => {
+  for (const act of [1, 2, 3])
+    assert.ok(existsSync(`public/map/${landView(act)}/base.webp`), `${act}`);
+});
+
+test("a frame shows each of its spots, also when there is only one", () => {
+  const spots = [
+    { x: 100, y: 900 },
+    { x: 2100, y: 1000 },
+  ];
+  for (const list of [spots, spots.slice(1)]) {
+    const { x, y, k } = frameOf(list, 390, 300);
+    for (const spot of list) {
+      const [left, top] = [x + spot.x * k, y + spot.y * k];
+      assert.ok(left > 0 && left < 390 && top > 0 && top < 300);
+    }
+  }
 });
 
 test("only the tiles in view load", () => {
@@ -334,36 +334,34 @@ test("Steel Soul adds only its exclusive items", () => {
   );
 });
 
-test("each grouping shows each item once", () => {
-  for (const groups of Object.values(groupings))
-    for (const item of items)
-      assert.equal(groups.filter(({ has }) => has(item)).length, 1, item.id);
+test("a place lists each of its items once, in named sections", () => {
+  for (const place of ["type", "area", "tool", "flea", "greymoor"] as const) {
+    const own = items.filter((item) => inPlace(item, place));
+    const listed = sectionsOf(own, place).flatMap((section) => section.items);
+    assert.ok(own.length, place);
+    assert.equal(listed.length, own.length, place);
+    assert.deepEqual(all(listed), all(own), place);
+  }
 });
 
-test("no checked category shows all, and a checked one shows only itself", () => {
-  assert.ok(shows({ shown: [] }, "tool"));
-  assert.ok(shows({ shown: [] }, "bench"));
-  assert.ok(shows({ shown: ["bench"] }, "bench"));
-  assert.ok(!shows({ shown: ["bench"] }, "tool"));
+test("a link opens only a place that exists", () => {
+  for (const id of ["type", "area", "marker", "flea", "greymoor"])
+    assert.ok(isPlace(id), id);
+  for (const id of ["", "sea", "constructor", "toString"])
+    assert.ok(!isPlace(id), id);
 });
 
-test("filters combine", () => {
-  const ids = items
-    .filter((item) =>
-      matches(
-        item,
-        {
-          ...noFilters,
-          status: "missing",
-          acts: [3],
-          shown: ["mask"],
-        },
-        new Set(["mask-17"]),
-        " bellhart ",
-      ),
-    )
-    .map((item) => item.id);
-  assert.deepEqual(ids, ["mask-18", "mask-20"]);
+test("search finds an item by its name, type and area", () => {
+  const ids = (search: string) =>
+    items.filter((item) => matches(item, search)).map(({ id }) => id);
+  const fleas = items.filter(({ cat }) => cat === "flea").map(({ id }) => id);
+  const march = items
+    .filter(({ area }) => area === "hunters-march")
+    .map(({ id }) => id);
+  assert.ok(ids(" MASK SHARD 17 ").includes("mask-17"));
+  assert.ok(fleas.every((id) => ids("lost fleas").includes(id)));
+  assert.ok(march.every((id) => ids("hunter's march").includes(id)));
+  assert.deepEqual(ids("no such item"), []);
 });
 
 test("import keeps known items and rejects other files", () => {

@@ -1,8 +1,8 @@
 import { cn } from "cn";
 import { MapPin } from "lucide-react";
-import type { ReactNode } from "react";
-import { type Grouping, groupings } from "../groups.ts";
+import { type ReactNode, useState } from "react";
 import type { Item } from "../items.ts";
+import { type Place, sectionsOf } from "../places.ts";
 import { isLocked, type MapMarker } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { ItemRow } from "./item-row.tsx";
@@ -10,27 +10,28 @@ import { ItemRow } from "./item-row.tsx";
 interface SectionProps {
   name: string;
   icon?: string;
-  count: string;
+  count: number;
   children: ReactNode;
 }
 
 const Section = ({ name, icon, count, children }: SectionProps) => (
   <section>
-    <h2 className="sticky top-0 z-10 flex items-center gap-1.5 bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium">
-      {icon && <GameIcon icon={icon} className="-my-1 size-7" />}
-      {name}
-      <span className="ml-auto font-normal text-muted-foreground tabular-nums">
-        {count}
-      </span>
-    </h2>
+    {name && (
+      <h2 className="sticky top-0 z-10 flex items-center gap-1.5 bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium first:pt-2">
+        {icon && <GameIcon icon={icon} className="-my-1 size-7" />}
+        {name}
+        <span className="ml-auto font-normal text-muted-foreground tabular-nums">
+          {count || ""}
+        </span>
+      </h2>
+    )}
     <ul className="px-2 md:max-lg:grid md:max-lg:grid-cols-2">{children}</ul>
   </section>
 );
 
 interface ItemListProps {
-  grouping: Grouping;
-  counted: Item[];
-  visible: Item[];
+  place: Place;
+  items: Item[];
   markers: MapMarker[];
   found: Set<string>;
   unknown: Record<string, number>;
@@ -40,9 +41,8 @@ interface ItemListProps {
 }
 
 export const ItemList = ({
-  grouping,
-  counted,
-  visible,
+  place,
+  items,
   markers,
   found,
   unknown,
@@ -50,17 +50,40 @@ export const ItemList = ({
   onToggle,
   onShow,
 }: ItemListProps) => {
-  if (!visible.length && !markers.length)
+  const [foundBefore] = useState(found);
+  const [lockedBefore] = useState(
+    () => new Set(items.filter((item) => isLocked(item, found))),
+  );
+  if (!items.length && !markers.length)
     return (
       <p className="py-12 text-center text-sm text-muted-foreground">
         No items
       </p>
     );
 
+  const row = (item: Item) => (
+    <ItemRow
+      key={item.id}
+      item={item}
+      found={found.has(item.id)}
+      maybe={!found.has(item.id) && !!item.stack && item.stack in unknown}
+      locked={isLocked(item, found)}
+      selected={selected === item.id}
+      action="Show on map"
+      actionIcon={<MapPin />}
+      onToggle={onToggle}
+      onAction={onShow}
+    />
+  );
+  const done = items.filter(({ id }) => foundBefore.has(id));
+
   return (
     <div className="pb-4">
       {markers.length > 0 && (
-        <Section name="My markers" count={String(markers.length)}>
+        <Section
+          name={place === "marker" ? "" : "My markers"}
+          count={markers.length}
+        >
           {markers.map(({ id, icon, note }) => (
             <li key={id}>
               <button
@@ -77,42 +100,28 @@ export const ItemList = ({
           ))}
         </Section>
       )}
-      {groupings[grouping].map(({ name, icon, has }) => {
-        const rows = visible.filter(has);
-        if (!rows.length) return null;
-        const all = counted.filter(has);
-        const stacks = new Set(all.map((item) => item.stack));
-        const extra =
-          grouping === "type"
-            ? [...stacks].reduce((sum, id) => sum + (unknown[id!] ?? 0), 0)
-            : 0;
-        const have = all.filter((item) => found.has(item.id)).length + extra;
-        return (
-          <Section
-            key={name}
-            name={name}
-            icon={icon}
-            count={`${have}/${all.length}`}
-          >
-            {rows.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                found={found.has(item.id)}
-                maybe={
-                  !found.has(item.id) && !!item.stack && item.stack in unknown
-                }
-                locked={isLocked(item, found)}
-                selected={selected === item.id}
-                action="Show on map"
-                actionIcon={<MapPin />}
-                onToggle={onToggle}
-                onAction={onShow}
-              />
-            ))}
-          </Section>
-        );
-      })}
+      {sectionsOf(
+        items
+          .filter(({ id }) => !foundBefore.has(id))
+          .toSorted(
+            (a, b) => Number(lockedBefore.has(a)) - Number(lockedBefore.has(b)),
+          ),
+        place,
+      ).map(({ name, icon, items: rows }) => (
+        <Section
+          key={name}
+          name={name}
+          icon={icon}
+          count={rows.filter(({ id }) => !found.has(id)).length}
+        >
+          {rows.map(row)}
+        </Section>
+      ))}
+      {done.length > 0 && (
+        <Section name="Found" count={done.length}>
+          {done.map(row)}
+        </Section>
+      )}
     </div>
   );
 };

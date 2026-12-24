@@ -14,9 +14,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import type { Progress } from "../progress.ts";
 import { maxSaves, type Save } from "../saves.ts";
 import type { SyncStatus } from "../use-saves.ts";
 import { SaveSlot, slotLook } from "./save-slot.tsx";
+import { SaveTransfer } from "./save-transfer.tsx";
 
 const names = Array.from({ length: maxSaves }, (_, i) => `Save ${i + 1}`);
 
@@ -35,12 +37,14 @@ interface SaveScreenProps {
   open: boolean;
   saves: Save[];
   active: Save;
+  progress: Progress;
   status: SyncStatus;
   onOpenChange: (open: boolean) => void;
   onSelect: (id: string) => void;
   onAdd: (name: string) => string;
   onRename: (save: Save, name: string) => void;
   onRemove: (save: Save) => void;
+  onReplace: (progress: Progress) => void;
 }
 
 export const SaveScreen = ({
@@ -48,12 +52,14 @@ export const SaveScreen = ({
   open,
   saves,
   active,
+  progress,
   status,
   onOpenChange,
   onSelect,
   onAdd,
   onRename,
   onRemove,
+  onReplace,
 }: SaveScreenProps) => {
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Save | null>(null);
@@ -98,6 +104,13 @@ export const SaveScreen = ({
       ))}
     </div>
   );
+  const transfer = (
+    <SaveTransfer
+      name={active.name}
+      progress={progress}
+      onReplace={onReplace}
+    />
+  );
   const account =
     status === "guest" ? (
       <Button
@@ -137,6 +150,7 @@ export const SaveScreen = ({
           >
             <DialogTitle>Saves</DialogTitle>
             {slots}
+            {transfer}
             {account}
           </DialogContent>
         </Dialog>
@@ -149,6 +163,7 @@ export const SaveScreen = ({
             <DrawerTitle className="sr-only">Saves</DrawerTitle>
             <div className="grid grid-cols-1 gap-4 p-4">
               {slots}
+              {transfer}
               {account}
             </div>
           </DrawerContent>

@@ -8,23 +8,33 @@ import { areaIds, areas, world } from "../areas.ts";
 import { type Hub, sameSpot } from "../hubs.ts";
 import type { Item } from "../items.ts";
 import {
+  type Frame,
+  frameOf,
   labelScale,
   landWidth,
   markerScale,
   type Point,
+  startOf,
   type Sheet,
   sheets,
   tileHeight,
   visibleTiles,
 } from "../layout.ts";
-import { layers, pins } from "../pins.ts";
-import { pinId, placeOf } from "../placements.ts";
-import { type Filters, isLocked, type MapMarker, shows } from "../progress.ts";
+import { type Layer, layers, type MapLayer } from "../pins.ts";
+import { pinSpots, placeOf } from "../placements.ts";
+import { type Group, isArea, type Place } from "../places.ts";
+import { type Filters, isLocked, type MapMarker } from "../progress.ts";
 import { areaAct, landView, onMap, showsSea } from "../views.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
 const glide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600;
+
+const toTransform = ({ x, y, k }: Frame) =>
+  zoomIdentity.translate(x, y).scale(k);
+
+const startTransform = ({ clientWidth, clientHeight }: HTMLElement) =>
+  toTransform(startOf(clientWidth, clientHeight));
 
 const placeStyle = (id: string, spot: Point) => {
   const { x, y } = placeOf(id, spot);
@@ -177,9 +187,14 @@ interface MapViewProps {
   justFound: string | null;
   selected: string | null;
   itemHub: Hub | undefined;
+  place: Place;
+  hidden: MapLayer[];
+  covered: number;
+  frame: Point[] | null;
   focus: (Point & { id: string }) | null;
   onSelect: (id: string) => void;
-  onShown: (shown: Filters["shown"]) => void;
+  onEnter: (group: Group) => void;
+  onHidden: (hidden: MapLayer[]) => void;
   onPlace: (x: number, y: number) => void;
 }
 
@@ -193,9 +208,14 @@ export const MapView = ({
   justFound,
   selected,
   itemHub,
+  place,
+  hidden,
+  covered,
+  frame,
   focus,
   onSelect,
-  onShown,
+  onEnter,
+  onHidden,
   onPlace,
 }: MapViewProps) => {
   const pane = useRef<HTMLDivElement>(null);
@@ -203,7 +223,6 @@ export const MapView = ({
   const behavior = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null);
   const [tiles, setTiles] = useState("[]");
   const [placing, setPlacing] = useState(false);
-  const { shown, acts } = filters;
   const sea = showsSea(filters);
   const width = sea ? world.width : landWidth;
   const shownTiles = JSON.parse(tiles) as MapTile[];
@@ -216,24 +235,31 @@ export const MapView = ({
       visible.filter((item) => !shownHubs.some((hub) => sameSpot(item, hub))),
     [visible, shownHubs],
   );
+  const reachable = useMemo(
+    () => pinSpots.filter(({ area, act }) => onMap(area, act, filters)),
+    [filters],
+  );
+  const available: MapLayer[] = [
+    "found",
+    ...(markers.length ? ["marker" as const] : []),
+    ...(Object.keys(layers) as Layer[]).filter((id) =>
+      reachable.some(({ layer }) => layer === id),
+    ),
+  ];
   const shownPins = useMemo(
     () =>
-      pins
-        .map((pin) => {
-          const [layer, x, y, area, act, name] = pin;
-          return { id: pinId(pin), layer, x, y, area, act, name };
-        })
-        .filter(
-          (pin) =>
-            onMap(pin.area, pin.act, filters) &&
-            shows(filters, pin.layer) &&
-            !(
-              pin.layer === "shop" &&
-              shownHubs.some((hub) => sameSpot(pin, hub))
-            ),
-        ),
-    [filters, shownHubs],
+      reachable.filter(
+        (pin) =>
+          !hidden.includes(pin.layer) &&
+          (!isArea(place) || pin.area === place) &&
+          !(
+            pin.layer === "shop" && shownHubs.some((hub) => sameSpot(pin, hub))
+          ),
+      ),
+    [reachable, hidden, place, shownHubs],
   );
+  const shownMarkers =
+    place === "marker" || !hidden.includes("marker") ? markers : [];
   useEffect(() => {
     const element = pane.current!;
     const node = select(element);
@@ -256,14 +282,7 @@ export const MapView = ({
       },
     );
     behavior.current = map;
-    node.call(map);
-    const { clientWidth, clientHeight } = element;
-    const landscape = clientWidth > clientHeight;
-    node.call(
-      map.scaleTo,
-      landscape ? clientWidth / 2620 : clientHeight / world.height,
-    );
-    node.call(map.translateTo, clientWidth < 600 ? 850 : 1290, 930);
+    node.call(map).call(map.transform, startTransform(element));
     return () => {
       node.on(".zoom", null);
     };
@@ -312,6 +331,24 @@ export const MapView = ({
           .translate(-x, -y),
       );
   }, [focus]);
+
+  const framed = useRef(false);
+  useEffect(() => {
+    if (!frame?.length && !framed.current) return;
+    framed.current = true;
+    const { clientWidth, clientHeight } = pane.current!;
+    select(pane.current!)
+      .transition()
+      .duration(glide)
+      .call(
+        behavior.current!.transform,
+        frame?.length
+          ? toTransform(
+              frameOf(frame, clientWidth, clientHeight * (1 - covered)),
+            )
+          : startTransform(pane.current!),
+      );
+  }, [frame]);
 
   const zoomBy = (factor: number) =>
     select(pane.current!)
@@ -362,7 +399,7 @@ export const MapView = ({
         >
           <MapSheet
             sheet="land"
-            view={landView(acts)}
+            view={landView(filters.act)}
             alt="The map of Pharloom"
             tiles={shownTiles}
           />
@@ -377,13 +414,18 @@ export const MapView = ({
           {areaIds
             .filter((id) => onMap(id, areaAct(id), filters))
             .map((id) => (
-              <span
+              <button
                 key={id}
-                className="area-name"
+                tabIndex={-1}
+                className={cn(
+                  "area-name",
+                  isArea(place) && place !== id && "opacity-40",
+                )}
                 style={{ left: areas[id].x, top: areas[id].y }}
+                onClick={() => onEnter(id)}
               >
                 {areas[id].name}
-              </span>
+              </button>
             ))}
           {shownPins.map((pin) => (
             <span
@@ -418,7 +460,7 @@ export const MapView = ({
               onSelect={onSelect}
             />
           ))}
-          {markers.map(({ id, x, y, icon, note }) => (
+          {shownMarkers.map(({ id, x, y, icon, note }) => (
             <button
               key={id}
               tabIndex={-1}
@@ -440,9 +482,10 @@ export const MapView = ({
         </p>
       )}
       <MapControls
-        shown={shown}
+        layers={available}
+        hidden={hidden}
         placing={placing}
-        onShown={onShown}
+        onHidden={onHidden}
         onPlacing={setPlacing}
         onZoom={zoomBy}
         onShowAll={showAll}
