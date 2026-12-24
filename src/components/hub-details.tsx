@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { areas } from "../areas.ts";
 import type { Hub } from "../hubs.ts";
 import type { Item } from "../items.ts";
@@ -8,6 +8,7 @@ import { GameIcon } from "./game-icon.tsx";
 import { ItemRow } from "./item-row.tsx";
 
 interface HubDetailsProps {
+  back: ReactNode;
   hub: Hub;
   found: Set<string>;
   unknown: Record<string, number>;
@@ -16,6 +17,7 @@ interface HubDetailsProps {
 }
 
 export const HubDetails = ({
+  back,
   hub: { name, icon, items },
   found,
   unknown,
@@ -29,6 +31,7 @@ export const HubDetails = ({
   return (
     <div className="flex max-h-[60dvh] flex-col pt-4 lg:max-h-[calc(100dvh-2.5rem)]">
       <div className="flex items-center gap-3 px-4 pb-3 lg:pr-12">
+        {back}
         <GameIcon icon={icon} className="size-10" />
         <div className="min-w-0">
           <h2 className="text-base font-medium">{name}</h2>
