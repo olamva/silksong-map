@@ -16,6 +16,7 @@ import { inPlace, isPlace, sectionsOf } from "../src/places.ts";
 import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
   gamePercent,
+  crestSlots,
   inGame,
   isLocked,
   matches,
@@ -229,7 +230,7 @@ test("each item can be unlocked with and without the DLC and Steel Soul", () => 
     game: typeof items,
     found = new Set<string>(),
   ): Set<string> => {
-    const open = all(game.filter((item) => !isLocked(item, found)));
+    const open = all(game.filter((item) => !isLocked(item, found, {})));
     return open.size === found.size ? found : reach(game, open);
   };
   for (const dlc of [true, false])
@@ -244,12 +245,24 @@ test("a requirement locks an item and its reward until it is found", () => {
     isLocked(
       items.find((item) => item.id === id)!,
       new Set(found),
+      {},
     );
   assert.ok(locked("boss-shakra"));
   assert.ok(!locked("boss-shakra", "wish-trails-end"));
   assert.ok(!locked("boss-shakra", "boss-shakra"));
   assert.ok(locked("rune-rage", "key-of-apostate"));
   assert.ok(!locked("rune-rage", "key-of-apostate", "key-of-heretic"));
+});
+
+test("crests and lockets open slots for Eva", () => {
+  const crests = items.filter(({ openSlots }) => openSlots);
+  const slots = (owned: typeof items, lockets: number) =>
+    crestSlots(all(owned), { "memory-locket": lockets });
+  assert.equal(slots(crests, 8), 32);
+  const early = crests.filter(({ act, dlc }) => act < 3 && !dlc);
+  assert.equal(slots(early, 15), 32);
+  const wanderer = crests.filter(({ id }) => id === "wanderer-crest");
+  assert.equal(slots(wanderer, 20), 7);
 });
 
 test("markers stay near their spots and apart when zoomed in", () => {

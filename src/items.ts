@@ -50,6 +50,9 @@ export interface Item {
   reward?: string;
   rewardIcon?: string;
   needs?: number;
+  needsSlots?: number;
+  openSlots?: number;
+  lockedSlots?: number;
   oneOf?: string;
   percent: number;
   x: number;
