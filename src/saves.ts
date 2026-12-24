@@ -1,4 +1,10 @@
-import type { MapMarker, Progress } from "./progress.ts";
+import type { MapLayer } from "./pins.ts";
+import type { Filters, MapMarker, Progress } from "./progress.ts";
+
+export interface Settings extends Filters {
+  percentOnly: boolean;
+  hidden: MapLayer[];
+}
 
 export interface Stamped<T> {
   value: T;
@@ -7,10 +13,9 @@ export interface Stamped<T> {
 
 type Entries<T> = Record<string, Stamped<T>>;
 
-export interface Save {
+export interface Save extends Partial<Settings> {
   id: string;
   name: string;
-  act?: number;
   steel: boolean;
   dlc: boolean;
   createdAt: number;
@@ -33,6 +38,8 @@ export const createSave = (name: string): Save => ({
   act: 1,
   steel: false,
   dlc: true,
+  percentOnly: false,
+  hidden: [],
   createdAt: Date.now(),
   at: Date.now(),
   ...nothing,

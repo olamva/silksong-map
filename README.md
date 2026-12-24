@@ -25,7 +25,7 @@ The database stores a hash of the Google account ID, and no name or email addres
 ## Links
 
 The URL holds the Act, the filters, the hidden layers, the place, the search and the open item. A link shows the same screen to each person, but not the found items.
-A URL without `act` uses the Act and the filters of the save, and the last hidden layers of the browser. A new save starts in Act 1. A link does not change the filters or the save of the person who opens it.
+Each save holds its own Act, filters and hidden layers. A URL without `act` uses those of the save. A new save starts in Act 1. A link does not change the save of the person who opens it.
 Back and forward move between places and items, and keep the filters.
 
 ## Data

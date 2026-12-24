@@ -1,34 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  type Address,
-  type Preferences,
-  readAddress,
-  writeAddress,
-} from "./address.ts";
-import type { Save } from "./saves.ts";
-import { oldAct } from "./use-saves.ts";
-import { read, write } from "./use-stored.ts";
+import { type Address, readAddress, writeAddress } from "./address.ts";
+import type { Save, Settings } from "./saves.ts";
 
-const keys = {
-  percentOnly: "silksong-percent-only",
-  hidden: "silksong-hidden",
-};
+const readHere = () => readAddress(location.search);
 
-const readHere = () =>
-  readAddress(location.search, {
-    percentOnly: read(keys.percentOnly, false),
-    hidden: read<Preferences["hidden"]>(keys.hidden, []),
-  });
+const same = (one: unknown, other: unknown) =>
+  `${[one].flat().toSorted()}` === `${[other].flat().toSorted()}`;
 
-export const useAddress = (save: Save, ready: boolean) => {
+export const useAddress = (save: Save & Settings, ready: boolean) => {
   const [address, setAddress] = useState(readHere);
   const [visit, setVisit] = useState(0);
   const opened = useRef("");
   const [selected, setSelected] = useState(address.item);
   if (address.item && address.item !== selected) setSelected(address.item);
-  const savedAct = save.act ?? oldAct;
-  const { act = savedAct, steel = save.steel, dlc = save.dlc } = address;
-  const query = writeAddress({ ...address, act, steel, dlc });
+  const {
+    act = save.act,
+    steel = save.steel,
+    dlc = save.dlc,
+    percentOnly = save.percentOnly,
+    hidden = save.hidden,
+  } = address;
+  const current = { ...address, act, steel, dlc, percentOnly, hidden };
+  const query = writeAddress(current);
 
   const go = (change: Partial<Address>) =>
     setAddress((last) => ({ ...last, ...change }));
@@ -47,13 +40,19 @@ export const useAddress = (save: Save, ready: boolean) => {
     if (!ready) return;
     const switched = opened.current && opened.current !== save.id;
     opened.current = save.id;
-    setAddress((last) => ({
-      ...last,
-      item: switched ? null : last.item,
-      act: switched || last.act === savedAct ? undefined : last.act,
-      steel: switched || last.steel === save.steel ? undefined : last.steel,
-      dlc: switched || last.dlc === save.dlc ? undefined : last.dlc,
-    }));
+    setAddress((last) => {
+      const override = <K extends keyof Settings>(key: K) =>
+        switched || same(last[key], save[key]) ? undefined : last[key];
+      return {
+        ...last,
+        item: switched ? null : last.item,
+        act: override("act"),
+        steel: override("steel"),
+        dlc: override("dlc"),
+        percentOnly: override("percentOnly"),
+        hidden: override("hidden"),
+      };
+    });
   }, [ready, save.id]);
 
   useEffect(() => {
@@ -72,14 +71,9 @@ export const useAddress = (save: Save, ready: boolean) => {
   }, [ready, query]);
 
   return {
-    address: { ...address, act, steel, dlc },
+    address: current,
     selected,
     visit,
     go,
-    prefer: (change: Partial<Preferences>) => {
-      for (const [key, value] of Object.entries(change))
-        write(keys[key as keyof Preferences], value);
-      go(change);
-    },
   };
 };

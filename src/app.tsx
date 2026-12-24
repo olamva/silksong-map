@@ -26,7 +26,7 @@ import {
   toggleFound,
   withoutRivals,
 } from "./progress.ts";
-import { progressOf } from "./saves.ts";
+import { progressOf, type Settings } from "./saves.ts";
 import { useAddress } from "./use-address.ts";
 import { useSaves } from "./use-saves.ts";
 import { useWideScreen } from "./use-wide-screen.ts";
@@ -37,10 +37,7 @@ export const App = () => {
   const { active: save, setProgress } = saves;
   const progress = useMemo(() => progressOf(save), [save]);
   const { found: marked, counts, markers } = progress;
-  const { address, selected, visit, go, prefer } = useAddress(
-    save,
-    saves.ready,
-  );
+  const { address, selected, visit, go } = useAddress(save, saves.ready);
   const { act, steel, dlc, percentOnly, hidden, place, search, item } = address;
   const [sheet, setSheet] = useState<Level>("peek");
   const [trail, setTrail] = useState<(string | null)[]>([]);
@@ -111,6 +108,10 @@ export const App = () => {
   const itemHub =
     selectedItem && hubs.find((hub) => sameSpot(hub, selectedItem));
 
+  const setOptions = (options: Partial<Settings>) => {
+    saves.setOptions(options);
+    go(Object.fromEntries(Object.keys(options).map((key) => [key, undefined])));
+  };
   const setCount = (stack: string, count: number) =>
     setProgress((last) => ({ counts: { ...last.counts, [stack]: count } }));
   const toggle = (id: string) => {
@@ -182,15 +183,9 @@ export const App = () => {
       <SettingsMenu
         options={filters}
         percentOnly={percentOnly}
-        onAct={(next) => {
-          saves.setOptions({ act: next });
-          go({ act: undefined });
-        }}
-        onPercentOnly={(on) => prefer({ percentOnly: on })}
-        onOptions={(options) => {
-          saves.setOptions(options);
-          go("steel" in options ? { steel: undefined } : { dlc: undefined });
-        }}
+        onAct={(next) => setOptions({ act: next })}
+        onPercentOnly={(on) => setOptions({ percentOnly: on })}
+        onOptions={setOptions}
         onCounts={() => setShowCounts(true)}
       />
     </SaveSummary>
@@ -307,7 +302,7 @@ export const App = () => {
             settle();
             enter(group);
           }}
-          onHidden={(next) => prefer({ hidden: next })}
+          onHidden={(next) => setOptions({ hidden: next })}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
             setProgress((last) => ({
@@ -317,7 +312,9 @@ export const App = () => {
               ],
             }));
             if (hidden.includes("marker"))
-              prefer({ hidden: hidden.filter((layer) => layer !== "marker") });
+              setOptions({
+                hidden: hidden.filter((layer) => layer !== "marker"),
+              });
             show(id);
           }}
         />
