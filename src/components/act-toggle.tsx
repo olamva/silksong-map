@@ -75,10 +75,12 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => (
         d="M0 0H98Q92 6 96 12Q90 18 95 25Q91 32 97 38Q93 43 98 48H0Z"
       />
       <path
+        className="moss"
         fill="#3f7a45"
         d="M0 0H98Q95 7 89 5Q85 12 79 6Q73 9 69 4Q62 8 57 4Q50 13 44 5Q37 8 32 4Q26 10 20 6Q14 14 8 6Q4 8 0 5Z"
       />
       <path
+        className="moss moss-floor"
         fill="#3f7a45"
         d="M0 48V38Q6 34 12 39Q19 35 25 41Q33 37 39 42Q46 38 53 42Q60 37 67 41Q74 35 81 39Q88 35 91 42Q95 44 96 48Z"
       />
