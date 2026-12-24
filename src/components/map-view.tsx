@@ -9,14 +9,18 @@ import { type Hub, sameSpot } from "../hubs.ts";
 import type { Item } from "../items.ts";
 import {
   labelScale,
+  landWidth,
   markerScale,
   type Point,
-  tile,
+  type Sheet,
+  sheets,
+  tileHeight,
   visibleTiles,
 } from "../layout.ts";
 import { layers, pins } from "../pins.ts";
 import { pinId, placeOf } from "../placements.ts";
 import type { Filters, MapMarker } from "../progress.ts";
+import { areaAct, landView, onMap, showsSea } from "../views.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
@@ -104,31 +108,56 @@ const HubMarker = ({ hub, found, selected, onSelect }: HubMarkerProps) => {
   );
 };
 
-interface MapTileProps {
+interface MapTile {
+  sheet: Sheet;
   column: number;
   row: number;
 }
 
-const MapTile = ({ column, row }: MapTileProps) => (
-  <img
-    src={`/map/${column}-${row}.webp`}
-    alt=""
-    draggable={false}
-    className="absolute max-w-none"
-    style={{
-      left: column * tile.width,
-      top: row * tile.height,
-      width: Math.min(tile.width, world.width - column * tile.width),
-      height: tile.height,
-    }}
-  />
-);
+interface MapSheetProps {
+  sheet: Sheet;
+  view: string;
+  alt: string;
+  tiles: MapTile[];
+}
+
+const MapSheet = ({ sheet, view, alt, tiles }: MapSheetProps) => {
+  const { left, tile, columns } = sheets[sheet];
+  return (
+    <>
+      <img
+        src={`/map/${view}/base.webp`}
+        alt={alt}
+        draggable={false}
+        className="absolute top-0 max-w-none"
+        style={{ left, width: tile * columns, height: world.height }}
+      />
+      {tiles
+        .filter((entry) => entry.sheet === sheet)
+        .map(({ column, row }) => (
+          <img
+            key={`${column}-${row}`}
+            src={`/map/${view}/${column}-${row}.webp`}
+            alt=""
+            draggable={false}
+            className="absolute max-w-none"
+            style={{
+              left: left + column * tile,
+              top: row * tileHeight,
+              width: tile,
+              height: tileHeight,
+            }}
+          />
+        ))}
+    </>
+  );
+};
 
 interface MapViewProps {
   visible: Item[];
   hubs: Hub[];
   markers: MapMarker[];
-  hidden: Filters["hidden"];
+  filters: Filters;
   found: Set<string>;
   unknown: Record<string, number>;
   justFound: string | null;
@@ -144,7 +173,7 @@ export const MapView = ({
   visible,
   hubs,
   markers,
-  hidden,
+  filters,
   found,
   unknown,
   justFound,
@@ -158,8 +187,12 @@ export const MapView = ({
   const pane = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const behavior = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null);
-  const [tiles, setTiles] = useState("");
+  const [tiles, setTiles] = useState("[]");
   const [placing, setPlacing] = useState(false);
+  const { hidden, acts } = filters;
+  const sea = showsSea(filters);
+  const width = sea ? world.width : landWidth;
+  const shownTiles = JSON.parse(tiles) as MapTile[];
   const shownHubs = useMemo(
     () => hubs.filter((hub) => visible.some((item) => sameSpot(item, hub))),
     [hubs, visible],
@@ -173,28 +206,26 @@ export const MapView = ({
     () =>
       pins
         .map((pin) => {
-          const [layer, x, y, name] = pin;
-          return { id: pinId(pin), layer, x, y, name };
+          const [layer, x, y, area, act, name] = pin;
+          return { id: pinId(pin), layer, x, y, area, act, name };
         })
         .filter(
           (pin) =>
+            onMap(pin.area, pin.act, filters) &&
             !hidden.includes(pin.layer) &&
             !(
               pin.layer === "shop" &&
               shownHubs.some((hub) => sameSpot(pin, hub))
             ),
         ),
-    [hidden, shownHubs],
+    [filters, hidden, shownHubs],
   );
   useEffect(() => {
     const element = pane.current!;
     const node = select(element);
-    const map = zoom<HTMLDivElement, unknown>()
-      .translateExtent([
-        [-300, -300],
-        [world.width + 300, world.height + 500],
-      ])
-      .on("zoom", ({ transform: { x, y, k } }) => {
+    const map = zoom<HTMLDivElement, unknown>().on(
+      "zoom",
+      ({ transform: { x, y, k } }) => {
         const { style } = layer.current!;
         style.transform = `translate(${x}px, ${y}px) scale(${k})`;
         style.setProperty("--marker", `${markerScale(k)}`);
@@ -206,21 +237,11 @@ export const MapView = ({
           bottom: (element.clientHeight - y) / k,
         };
         setTiles(
-          k * devicePixelRatio < 1.1 ? "" : JSON.stringify(visibleTiles(view)),
+          JSON.stringify(k * devicePixelRatio < 1.1 ? [] : visibleTiles(view)),
         );
-      });
-    const fit = () =>
-      map.scaleExtent([
-        Math.min(
-          element.clientWidth / world.width,
-          element.clientHeight / world.height,
-        ),
-        4,
-      ]);
+      },
+    );
     behavior.current = map;
-    fit();
-    const resize = new ResizeObserver(fit);
-    resize.observe(element);
     node.call(map);
     const { clientWidth, clientHeight } = element;
     const landscape = clientWidth > clientHeight;
@@ -230,10 +251,36 @@ export const MapView = ({
     );
     node.call(map.translateTo, clientWidth < 600 ? 850 : 1290, 930);
     return () => {
-      resize.disconnect();
       node.on(".zoom", null);
     };
   }, []);
+
+  useEffect(() => {
+    const element = pane.current!;
+    const map = behavior.current!;
+    map.translateExtent([
+      [-300, -300],
+      [width + 300, world.height + 500],
+    ]);
+    const fit = () =>
+      map.scaleExtent([
+        Math.min(
+          element.clientWidth / width,
+          element.clientHeight / world.height,
+        ),
+        4,
+      ]);
+    fit();
+    const [center] = zoomTransform(element).invert([
+      element.clientWidth / 2,
+      0,
+    ]);
+    if (center > width) showAll();
+    else select(element).transition().duration(glide).call(map.scaleBy, 1);
+    const resize = new ResizeObserver(fit);
+    resize.observe(element);
+    return () => resize.disconnect();
+  }, [width]);
 
   useEffect(() => {
     if (!focus) return;
@@ -268,7 +315,7 @@ export const MapView = ({
         zoomIdentity
           .translate(clientWidth / 2, clientHeight / 2)
           .scale(k)
-          .translate(-world.width / 2, -world.height / 2),
+          .translate(-width / 2, -world.height / 2),
       );
   };
 
@@ -299,25 +346,31 @@ export const MapView = ({
           className="relative origin-top-left"
           style={{ width: world.width, height: world.height }}
         >
-          <img
-            src="/map/base.webp"
+          <MapSheet
+            sheet="land"
+            view={landView(acts)}
             alt="The map of Pharloom"
-            draggable={false}
-            className="absolute inset-0 size-full max-w-none"
+            tiles={shownTiles}
           />
-          {tiles &&
-            (JSON.parse(tiles) as MapTileProps[]).map(({ column, row }) => (
-              <MapTile key={`${column}-${row}`} column={column} row={row} />
+          {sea && (
+            <MapSheet
+              sheet="sea"
+              view="sea"
+              alt="The map of the Sea of Sorrow"
+              tiles={shownTiles}
+            />
+          )}
+          {areaIds
+            .filter((id) => onMap(id, areaAct(id), filters))
+            .map((id) => (
+              <span
+                key={id}
+                className="area-name"
+                style={{ left: areas[id].x, top: areas[id].y }}
+              >
+                {areas[id].name}
+              </span>
             ))}
-          {areaIds.map((id) => (
-            <span
-              key={id}
-              className="area-name"
-              style={{ left: areas[id].x, top: areas[id].y }}
-            >
-              {areas[id].name}
-            </span>
-          ))}
           {shownPins.map((pin) => (
             <span
               key={pin.id}

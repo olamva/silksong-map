@@ -11,7 +11,16 @@ export const markerScale = (zoom: number) => {
 export const labelScale = (zoom: number) =>
   Math.min(1.25, 0.6 + zoom * 0.5) / zoom;
 
-export const tile = { width: 883, height: 1950 / 2, columns: 4, rows: 2 };
+export const sheets = {
+  land: { left: 0, tile: 867, columns: 3 },
+  sea: { left: 1953, tile: 788, columns: 2 },
+};
+
+export type Sheet = keyof typeof sheets;
+
+export const tileHeight = 1950 / 2;
+
+export const landWidth = sheets.land.tile * sheets.land.columns;
 
 export interface View {
   left: number;
@@ -21,13 +30,17 @@ export interface View {
 }
 
 export const visibleTiles = (view: View) =>
-  Array.from({ length: tile.columns * tile.rows }, (_, index) => ({
-    column: index % tile.columns,
-    row: Math.floor(index / tile.columns),
-  })).filter(
-    ({ column, row }) =>
-      column * tile.width < view.right &&
-      (column + 1) * tile.width > view.left &&
-      row * tile.height < view.bottom &&
-      (row + 1) * tile.height > view.top,
-  );
+  (Object.keys(sheets) as Sheet[]).flatMap((sheet) => {
+    const { left, tile, columns } = sheets[sheet];
+    return Array.from({ length: columns * 2 }, (_, index) => ({
+      sheet,
+      column: index % columns,
+      row: Math.floor(index / columns),
+    })).filter(
+      ({ column, row }) =>
+        left + column * tile < view.right &&
+        left + (column + 1) * tile > view.left &&
+        row * tileHeight < view.bottom &&
+        (row + 1) * tileHeight > view.top,
+    );
+  });

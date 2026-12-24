@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
+import { areaIds } from "../src/areas.ts";
 import { groupings } from "../src/groups.ts";
 import { fillHubs } from "../src/hubs.ts";
 import { categoryIds, items, stacks } from "../src/items.ts";
@@ -16,6 +17,7 @@ import {
   resolveFound,
   toggleFound,
 } from "../src/progress.ts";
+import { areaAct, landView, onMap } from "../src/views.ts";
 
 const all = (list = items) => new Set(list.map((item) => item.id));
 
@@ -253,14 +255,37 @@ test("each item has its icon file", () => {
     assert.ok(existsSync(`public/icons/${icon}.webp`), id);
 });
 
+test("a later act and the DLC open more of the map", () => {
+  const names = (acts: number[], dlc: boolean) =>
+    areaIds.filter((id) => onMap(id, areaAct(id), { acts, dlc }));
+  assert.ok(!names([1], true).includes("cradle"));
+  assert.ok(!names([1], true).includes("pharloom-bay"));
+  assert.ok(names([2], true).includes("pharloom-bay"));
+  assert.ok(!names([2], true).includes("abyss"));
+  assert.ok(!names([], false).includes("pharloom-bay"));
+  assert.ok(names([], false).includes("bellhart"));
+  assert.deepEqual(names([], true), areaIds);
+});
+
+test("only Act 3 without Act 2 shows the fallen Cradle", () => {
+  assert.deepEqual([[], [1], [1, 2], [3], [1, 3], [2, 3]].map(landView), [
+    "all",
+    "act-1",
+    "act-2",
+    "act-3",
+    "act-3",
+    "all",
+  ]);
+});
+
 test("only the tiles in view load", () => {
   assert.deepEqual(
     visibleTiles({ left: 900, top: 100, right: 1700, bottom: 900 }),
-    [{ column: 1, row: 0 }],
+    [{ sheet: "land", column: 1, row: 0 }],
   );
   assert.equal(
     visibleTiles({ left: -50, top: -50, right: 4000, bottom: 2000 }).length,
-    8,
+    10,
   );
 });
 
