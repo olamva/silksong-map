@@ -30,20 +30,20 @@ const Cog = ({ x, y, small }: CogProps) => (
       <circle
         r="24.5"
         fill="none"
-        stroke="#694c1b"
+        stroke="#a06e1f"
         strokeWidth={small ? 8 : 4}
         pathLength={small ? 16 : 32}
         strokeDasharray="1"
         strokeDashoffset={small ? 1 : 0}
       />
-      <circle r={small ? 21 : 23} fill="#694c1b" />
-      <circle r="17" fill="#2c200c" />
+      <circle r={small ? 21 : 23} fill="#a06e1f" />
+      <circle r="17" fill="#46300d" />
       <path
         d="M-18 0H18M-9 -15.6L9 15.6M9 -15.6L-9 15.6"
-        stroke="#694c1b"
+        stroke="#a06e1f"
         strokeWidth="3"
       />
-      <circle r="6" fill="#694c1b" />
+      <circle r="6" fill="#a06e1f" />
     </g>
   </g>
 );
@@ -64,7 +64,7 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => (
         clipPath: `inset(0 ${((3 - act) / 3) * 100}% 0 0 round var(--radius))`,
       }}
     >
-      <path fill="#2c200c" d="M80 0H200V48H80Z" />
+      <path fill="#46300d" d="M80 0H200V48H80Z" />
       <Cog x={136} y={24} />
       <Cog x={102} y={38} small />
       <Cog x={170} y={10} small />
