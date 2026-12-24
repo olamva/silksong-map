@@ -77,18 +77,17 @@ export const steelItems = items.map((item) => ({
   icon: item.steelIcon ?? item.icon,
 }));
 
-export const categoryGroups: Record<string, Category[]> = {
-  "Adds percent": categoryIds.slice(0, categoryIds.indexOf("boss")),
-  Collectibles: [
-    "flea",
-    "locket",
-    "metal",
-    "relic",
-    "memento",
-    "key",
-    "silkeater",
-  ],
-  "Quests and bosses": ["wish", "quest", "boss"],
+export const kinds = {
+  percent: "Adds percent",
+  collectible: "Collectibles",
+  quest: "Quests and bosses",
+};
+
+export type Kind = keyof typeof kinds;
+
+export const kindOf = ({ percent, cat }: Item): Kind => {
+  if (percent) return "percent";
+  return ["wish", "quest", "boss"].includes(cat) ? "quest" : "collectible";
 };
 
 export const stacks: Record<string, string> = {
