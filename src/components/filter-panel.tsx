@@ -1,16 +1,16 @@
-import { Search, X } from "lucide-react";
+import { ChevronLeft, MapIcon, Search, Shapes, X } from "lucide-react";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { groupName, isTab, type Place, type Tab } from "../places.ts";
-import { BackButton } from "./back-button.tsx";
+import { groupName, isTab, type Place, type Tab, tabOf } from "../places.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
 
-const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
+const tabs = { type: <Shapes />, area: <MapIcon /> };
+const tabNames: Record<Tab, string> = { type: "Types", area: "Areas" };
 
 interface RosariesProps {
   cost: number | null;
@@ -67,15 +67,26 @@ export const FilterPanel = ({
 }: FilterPanelProps) => (
   <div className="grid gap-2 px-4">
     <div className="flex items-center gap-2">
-      {!isTab(place) && <BackButton className="-mr-1" onClick={onBack} />}
       <InputGroup className="flex-1 pointer-coarse:h-11">
-        <InputGroupAddon>
-          <Search aria-hidden />
+        <InputGroupAddon className="has-[>button]:ml-0">
+          {isTab(place) ? (
+            <Search aria-hidden />
+          ) : (
+            <InputGroupButton
+              size="icon-sm"
+              className="-m-2 text-foreground pointer-coarse:-m-3.5 pointer-coarse:size-11"
+              aria-label="Back"
+              title="Back"
+              onClick={onBack}
+            >
+              <ChevronLeft />
+            </InputGroupButton>
+          )}
         </InputGroupAddon>
         <InputGroupInput
           type="text"
           inputMode="search"
-          placeholder={isTab(place) ? "Search" : `Search ${groupName(place)}`}
+          placeholder={isTab(place) ? "Search" : groupName(place)}
           aria-label="Search"
           value={search}
           onFocus={onSearchFocus}
@@ -98,15 +109,14 @@ export const FilterPanel = ({
           )}
         </InputGroupAddon>
       </InputGroup>
-      {isTab(place) && (
-        <Segmented
-          label="Browse by"
-          className="w-36 shrink-0"
-          value={place}
-          options={tabs}
-          onChange={onTab}
-        />
-      )}
+      <Segmented
+        label="Browse by"
+        className="w-24 shrink-0"
+        value={tabOf(place)}
+        options={tabs}
+        titles={tabNames}
+        onChange={onTab}
+      />
     </div>
     <Rosaries cost={cost} rewards={rewards} />
   </div>
