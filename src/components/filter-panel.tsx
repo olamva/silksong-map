@@ -13,23 +13,41 @@ import { Segmented } from "./segmented.tsx";
 
 const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
 
-interface AmountProps {
-  label: string;
-  of: number;
-}
-
-const Amount = ({ label, of }: AmountProps) => (
-  <span className="text-muted-foreground tabular-nums last:ml-auto last:font-medium last:text-foreground">
-    <span className="font-normal text-muted-foreground">{label}</span>{" "}
-    {of.toLocaleString("en")}
-  </span>
-);
-
-interface FilterPanelProps {
-  place: Place;
-  missing: number;
+interface RosariesProps {
   cost: number | null;
   rewards: number | null;
+}
+
+const Rosaries = ({ cost, rewards }: RosariesProps) => {
+  if (cost === null && rewards === null) return null;
+  const both = cost !== null && rewards !== null;
+  const total =
+    cost === null ? (rewards ?? 0) : Math.max(0, cost - (rewards ?? 0));
+
+  return (
+    <p className="flex h-7 items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums md:max-lg:col-span-2">
+      {both ? (
+        <>
+          <span>Cost {cost.toLocaleString("en")}</span>
+          <span className="ml-1.5">Rewards {rewards.toLocaleString("en")}</span>
+          <span className="ml-auto">Needed</span>
+        </>
+      ) : (
+        <span className="mr-auto">
+          {cost === null ? "Rosary rewards" : "Rosaries needed"}
+        </span>
+      )}
+      <GameIcon icon="items-rosaries" label="Rosaries" />
+      <span className="font-medium text-foreground">
+        {total.toLocaleString("en")}
+      </span>
+    </p>
+  );
+};
+
+interface FilterPanelProps extends RosariesProps {
+  place: Place;
+  missing: number;
   search: string;
   onTab: (tab: Tab) => void;
   onBack: () => void;
@@ -95,15 +113,6 @@ export const FilterPanel = ({
         </span>
       </Button>
     )}
-    {(cost !== null || rewards !== null) && (
-      <p className="flex h-7 items-center gap-2 text-sm whitespace-nowrap md:max-lg:col-span-2">
-        <GameIcon icon="items-rosaries" label="Rosaries" />
-        {cost !== null && rewards !== null && <Amount label="Cost" of={cost} />}
-        {rewards !== null && <Amount label="Rewards" of={rewards} />}
-        {cost !== null && (
-          <Amount label="Needed" of={Math.max(0, cost - (rewards ?? 0))} />
-        )}
-      </p>
-    )}
+    <Rosaries cost={cost} rewards={rewards} />
   </div>
 );
