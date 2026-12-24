@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,6 +10,7 @@ interface ItemRowProps {
   item: Item;
   found: boolean;
   maybe: boolean;
+  locked: boolean;
   selected?: boolean;
   action: string;
   actionIcon: ReactNode;
@@ -20,6 +22,7 @@ export const ItemRow = ({
   item,
   found,
   maybe,
+  locked,
   selected,
   action,
   actionIcon,
@@ -50,6 +53,11 @@ export const ItemRow = ({
       {maybe && (
         <span className="text-muted-foreground" title="You may have this one">
           ?
+        </span>
+      )}
+      {locked && (
+        <span className="shrink-0 text-muted-foreground" title="Locked">
+          <Lock className="size-3.5" aria-label="Locked" />
         </span>
       )}
     </label>

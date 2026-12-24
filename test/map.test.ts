@@ -9,6 +9,7 @@ import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
   gamePercent,
   inGame,
+  isLocked,
   matches,
   maxPercent,
   noFilters,
@@ -196,6 +197,34 @@ test("each stack has a name, and wishes link to items", () => {
     assert.ok(!wish || items.some((item) => item.id === wish), id);
     assert.ok(!gives || items.some((item) => item.id === gives), id);
   }
+});
+
+test("each item can be unlocked with and without the DLC and Steel Soul", () => {
+  const reach = (
+    game: typeof items,
+    found = new Set<string>(),
+  ): Set<string> => {
+    const open = all(game.filter((item) => !isLocked(item, found)));
+    return open.size === found.size ? found : reach(game, open);
+  };
+  for (const dlc of [true, false])
+    for (const steel of [true, false]) {
+      const game = items.filter((item) => inGame(item, { dlc, steel }));
+      assert.deepEqual(reach(game), all(game));
+    }
+});
+
+test("a requirement locks an item and its reward until it is found", () => {
+  const locked = (id: string, ...found: string[]) =>
+    isLocked(
+      items.find((item) => item.id === id)!,
+      new Set(found),
+    );
+  assert.ok(locked("boss-shakra"));
+  assert.ok(!locked("boss-shakra", "wish-trails-end"));
+  assert.ok(!locked("boss-shakra", "boss-shakra"));
+  assert.ok(locked("rune-rage", "key-of-apostate"));
+  assert.ok(!locked("rune-rage", "key-of-apostate", "key-of-heretic"));
 });
 
 test("markers stay near their spots and apart when zoomed in", () => {

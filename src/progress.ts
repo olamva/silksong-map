@@ -46,6 +46,9 @@ export const inGame = (
   { dlc, steel }: Pick<Filters, "dlc" | "steel">,
 ) => (steel || !item.steel) && (dlc || !item.dlc);
 
+export const isLocked = ({ id, after }: Item, found: Set<string>) =>
+  !found.has(id) && after.some((needed) => !found.has(needed));
+
 export const matches = (
   item: Item,
   filters: Filters,
