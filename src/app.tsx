@@ -76,9 +76,12 @@ export const App = () => {
   const reachable = useMemo(
     () =>
       counted.filter(
-        (item) => item.act <= act && (!percentOnly || item.percent > 0),
+        (item) =>
+          item.act <= act &&
+          (act <= (item.lastAct ?? act) || found.has(item.id)) &&
+          (!percentOnly || item.percent > 0),
       ),
-    [counted, act, percentOnly],
+    [counted, act, percentOnly, found],
   );
   const visible = useMemo(
     () =>

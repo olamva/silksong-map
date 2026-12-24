@@ -37,6 +37,7 @@ export interface Item {
   area: AreaId;
   place?: string;
   act: number;
+  lastAct?: number;
   after: string[];
   color?: "red" | "blue" | "yellow";
   dlc?: boolean;
