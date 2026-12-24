@@ -11,10 +11,8 @@ const rise: Track = [
   [2.5, 1.06],
   [2.7, 0.97],
   [2.9, 1],
-  [6.2, 1],
-  [6.45, 1.04],
-  [6.8, 0.6],
-  [7.1, 0],
+  [6.3, 1],
+  [7.5, 0],
 ];
 
 const stretch: Track = [
@@ -22,8 +20,6 @@ const stretch: Track = [
   [2.42, 1.1],
   [2.62, 0.94],
   [2.8, 1],
-  [6.45, 1],
-  [6.75, 1.08],
 ];
 
 const tilt: Track = [
@@ -38,8 +34,8 @@ const tilt: Track = [
   [4.1, -7],
   [4.4, 0],
   [4.7, 5],
-  [6.2, 4],
-  [6.8, -5],
+  [5.7, 4],
+  [6.2, 0],
 ];
 
 const gazeX: Track = [
@@ -58,8 +54,8 @@ const gazeX: Track = [
 const gazeY: Track = [
   [4.6, 0],
   [4.7, -1.6],
-  [6.1, -1.6],
-  [6.2, 0.6],
+  [5.7, -1.6],
+  [5.9, 0],
 ];
 
 const open: Track = [
@@ -74,8 +70,8 @@ const open: Track = [
   [5.5, 1],
   [5.55, 0.1],
   [5.65, 1],
-  [6.4, 1],
-  [6.6, 0.2],
+  [6.7, 1],
+  [7, 0],
 ];
 
 const at = (track: Track, time: number) => {
@@ -94,7 +90,7 @@ export const shadePose = (time: number) => ({
     0.4 * Math.sin(time * 1.7) +
     0.3 * Math.sin(time * 2.9),
   stretch: at(stretch, time),
-  tilt: at(tilt, time) + 1.2 * Math.sin(time * 2.3),
+  tilt: at(tilt, time) + 1.2 * Math.sin(Math.min(time * 2.3, 4 * Math.PI)),
   gazeX: at(gazeX, time),
   gazeY: at(gazeY, time),
   open: at(open, time),

@@ -26,6 +26,12 @@ const tendrils = [
   tendril(267, 28, 3.4, 0.1, -2.9, 0.35, 4.7),
 ];
 
+const hazes = [
+  { x: 212, y: 46, rx: 34, ry: 20, opacity: 0.5 },
+  { x: 244, y: 44, rx: 40, ry: 27, opacity: 0.7 },
+  { x: 226, y: 16, rx: 46, ry: 14, opacity: 0.14 },
+];
+
 const threads = [
   { x: 190, length: 9 },
   { x: 195, length: 15 },
@@ -129,10 +135,26 @@ export const Void = ({ active }: { active: boolean }) => {
       <clipPath id="void">
         <path d={slate} />
       </clipPath>
+      <radialGradient id="haze">
+        <stop stopColor="#b4bcc5" />
+        <stop offset="0.45" stopColor="#b4bcc5" stopOpacity="0.45" />
+        <stop offset="1" stopColor="#b4bcc5" stopOpacity="0" />
+      </radialGradient>
       <g clipPath="url(#void)">
-        <path fill="#3c424c" d={slate} />
-        <ellipse cx="232" cy="46" rx="48" ry="28" fill="#4d545f" />
-        <ellipse cx="236" cy="46" rx="36" ry="16" fill="#68707b" />
+        <path fill="#343a43" d={slate} />
+        {hazes.map(({ x, y, rx, ry, opacity }, index) => (
+          <ellipse
+            key={x}
+            className="haze"
+            cx={x}
+            cy={y}
+            rx={rx}
+            ry={ry}
+            opacity={opacity}
+            fill="url(#haze)"
+            style={{ animationDelay: `${index * -5}s` }}
+          />
+        ))}
         {threads.map(({ x, length }, index) => (
           <g key={x} transform={`translate(${x} 0)`}>
             <path

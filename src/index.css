@@ -168,6 +168,15 @@
   }
 }
 
+@keyframes haze {
+  from {
+    transform: translateX(-7px);
+  }
+  to {
+    transform: translateX(7px);
+  }
+}
+
 @keyframes drop {
   0% {
     transform: none;
@@ -215,6 +224,10 @@
   animation: wave 7s linear infinite;
 }
 
+.haze {
+  animation: haze 9s ease-in-out infinite alternate;
+}
+
 .thread {
   animation: thread 4s ease-in-out infinite alternate;
 }
@@ -239,6 +252,7 @@
   .moss,
   .spore,
   .wave,
+  .haze,
   .thread,
   .drop,
   .pop,
