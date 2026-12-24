@@ -396,7 +396,7 @@ test("a link opens only a place that exists", () => {
     assert.ok(!isPlace(id), id);
 });
 
-const stored: Preferences = { act: 1, percentOnly: true, hidden: ["bench"] };
+const stored: Preferences = { percentOnly: true, hidden: ["bench"] };
 
 test("a link shows the same screen, whatever the browser stored", () => {
   const plain: Address = {
@@ -426,7 +426,8 @@ test("a link shows the same screen, whatever the browser stored", () => {
 test("a URL without a valid act keeps the stored filters", () => {
   for (const query of ["", "?place=flea", "?act=4&place=flea&hide=shop"]) {
     const { act, percentOnly, hidden } = readAddress(query, stored);
-    assert.deepEqual({ act, percentOnly, hidden }, stored);
+    assert.deepEqual({ percentOnly, hidden }, stored);
+    assert.equal(act, undefined);
   }
   const broken = readAddress("?act=2&place=nowhere&hide=x,shop", stored);
   assert.equal(broken.place, "type");

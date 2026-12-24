@@ -10,6 +10,7 @@ type Entries<T> = Record<string, Stamped<T>>;
 export interface Save {
   id: string;
   name: string;
+  act?: number;
   steel: boolean;
   dlc: boolean;
   createdAt: number;
@@ -29,6 +30,7 @@ const nothing = { found: {}, counts: {}, markers: {} };
 export const createSave = (name: string): Save => ({
   id: crypto.randomUUID(),
   name,
+  act: 1,
   steel: false,
   dlc: true,
   createdAt: Date.now(),

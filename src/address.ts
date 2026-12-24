@@ -2,12 +2,12 @@ import { type MapLayer, mapLayers } from "./pins.ts";
 import { isPlace, type Place } from "./places.ts";
 
 export interface Preferences {
-  act: number;
   percentOnly: boolean;
   hidden: MapLayer[];
 }
 
 export interface Address extends Preferences {
+  act?: number | undefined;
   steel?: boolean | undefined;
   dlc?: boolean | undefined;
   place: Place;
@@ -47,7 +47,8 @@ export const writeAddress = ({
   search,
   item,
 }: Address) => {
-  const params = new URLSearchParams({ act: String(act) });
+  const params = new URLSearchParams();
+  if (act) params.set("act", String(act));
   if (steel) params.set("steel", "1");
   if (dlc === false) params.set("dlc", "0");
   if (percentOnly) params.set("percent", "1");

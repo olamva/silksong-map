@@ -6,17 +6,16 @@ import {
   writeAddress,
 } from "./address.ts";
 import type { Save } from "./saves.ts";
+import { oldAct } from "./use-saves.ts";
 import { read, write } from "./use-stored.ts";
 
 const keys = {
-  act: "silksong-act",
   percentOnly: "silksong-percent-only",
   hidden: "silksong-hidden",
 };
 
 const readHere = () =>
   readAddress(location.search, {
-    act: read(keys.act, 3),
     percentOnly: read(keys.percentOnly, false),
     hidden: read<Preferences["hidden"]>(keys.hidden, []),
   });
@@ -27,8 +26,9 @@ export const useAddress = (save: Save, ready: boolean) => {
   const opened = useRef("");
   const [selected, setSelected] = useState(address.item);
   if (address.item && address.item !== selected) setSelected(address.item);
-  const { steel = save.steel, dlc = save.dlc } = address;
-  const query = writeAddress({ ...address, steel, dlc });
+  const savedAct = save.act ?? oldAct;
+  const { act = savedAct, steel = save.steel, dlc = save.dlc } = address;
+  const query = writeAddress({ ...address, act, steel, dlc });
 
   const go = (change: Partial<Address>) =>
     setAddress((last) => ({ ...last, ...change }));
@@ -50,6 +50,7 @@ export const useAddress = (save: Save, ready: boolean) => {
     setAddress((last) => ({
       ...last,
       item: switched ? null : last.item,
+      act: switched || last.act === savedAct ? undefined : last.act,
       steel: switched || last.steel === save.steel ? undefined : last.steel,
       dlc: switched || last.dlc === save.dlc ? undefined : last.dlc,
     }));
@@ -71,7 +72,7 @@ export const useAddress = (save: Save, ready: boolean) => {
   }, [ready, query]);
 
   return {
-    address: { ...address, steel, dlc },
+    address: { ...address, act, steel, dlc },
     selected,
     visit,
     go,

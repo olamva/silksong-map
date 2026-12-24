@@ -182,7 +182,10 @@ export const App = () => {
       <SettingsMenu
         options={filters}
         percentOnly={percentOnly}
-        onAct={(next) => prefer({ act: next })}
+        onAct={(next) => {
+          saves.setOptions({ act: next });
+          go({ act: undefined });
+        }}
         onPercentOnly={(on) => prefer({ percentOnly: on })}
         onOptions={(options) => {
           saves.setOptions(options);

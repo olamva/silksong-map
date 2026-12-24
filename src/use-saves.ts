@@ -17,6 +17,7 @@ import { read, useStored } from "./use-stored.ts";
 export type SyncStatus = "guest" | "syncing" | "synced" | "offline";
 
 const guestKey = "silksong-saves";
+export const oldAct = read("silksong-act", 3);
 const account = document.cookie.match(/(?:^|; )account=(\w+)/)?.[1];
 
 const readGuests = (): Saves => {
@@ -33,7 +34,10 @@ const readGuests = (): Saves => {
     "silksong-filters",
     {},
   );
-  const save = withProgress({ ...createSave("Save 1"), steel, dlc }, progress);
+  const save = withProgress(
+    { ...createSave("Save 1"), act: oldAct, steel, dlc },
+    progress,
+  );
   return { [save.id]: save };
 };
 
@@ -129,7 +133,7 @@ export const useSaves = () => {
         at: Date.now(),
       })),
     remove: (save: Save) => put(save.id, () => deleteSave(save)),
-    setOptions: (options: Partial<Pick<Save, "steel" | "dlc">>) =>
+    setOptions: (options: Partial<Pick<Save, "act" | "steel" | "dlc">>) =>
       updateActive((save) => ({ ...save, ...options, at: Date.now() })),
     setProgress: (change: (progress: Progress) => Partial<Progress>) =>
       updateActive((save) => {
