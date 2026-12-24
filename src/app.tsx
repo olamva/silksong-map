@@ -177,6 +177,7 @@ export const App = () => {
   const list = (
     <Browse
       id={`${save.id} ${saves.ready} ${act}`}
+      act={act}
       place={place}
       reachable={reachable}
       visible={visible}
@@ -237,6 +238,7 @@ export const App = () => {
         <ItemDetails
           key={selectedItem.id}
           item={selectedItem}
+          act={act}
           found={found}
           unknown={unknown}
           justFound={justFound === selectedItem.id}
