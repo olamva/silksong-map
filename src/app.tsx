@@ -159,7 +159,6 @@ export const App = () => {
   const settle = () => setSheet((last) => (last === "full" ? "half" : last));
   const enter = (group: Group) => {
     setShowDetails(false);
-    settle();
     goTo(group === place ? tab : group);
   };
 
@@ -287,7 +286,10 @@ export const App = () => {
           frame={frame}
           focus={focus}
           onSelect={show}
-          onEnter={enter}
+          onEnter={(group) => {
+            settle();
+            enter(group);
+          }}
           onHidden={setHidden}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
