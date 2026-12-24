@@ -41,8 +41,8 @@ export const App = () => {
   const { found: marked, counts, markers } = progress;
   const [act, setAct] = useStored("silksong-act", 3);
   const [hidden, setHidden] = useStored<MapLayer[]>("silksong-hidden", []);
-  const [addsPercent, setAddsPercent] = useStored(
-    "silksong-adds-percent",
+  const [percentOnly, setPercentOnly] = useStored(
+    "silksong-percent-only",
     false,
   );
   const place = usePlace();
@@ -87,9 +87,9 @@ export const App = () => {
   const reachable = useMemo(
     () =>
       counted.filter(
-        (item) => item.act <= act && (!addsPercent || item.percent > 0),
+        (item) => item.act <= act && (!percentOnly || item.percent > 0),
       ),
-    [counted, act, addsPercent],
+    [counted, act, percentOnly],
   );
   const visible = useMemo(
     () =>
@@ -192,8 +192,8 @@ export const App = () => {
       found={found}
       unknown={unknown}
       search={search}
-      addsPercent={addsPercent}
-      onAddsPercent={setAddsPercent}
+      percentOnly={percentOnly}
+      onPercentOnly={setPercentOnly}
       selected={active}
       onTab={goTo}
       onEnter={enter}

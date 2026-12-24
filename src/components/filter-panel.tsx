@@ -19,8 +19,8 @@ interface FilterPanelProps {
   missing: number;
   rosaries: number | null;
   search: string;
-  addsPercent: boolean;
-  onAddsPercent: (on: boolean) => void;
+  percentOnly: boolean;
+  onPercentOnly: (on: boolean) => void;
   onTab: (tab: Tab) => void;
   onBack: () => void;
   onSearch: (search: string) => void;
@@ -32,8 +32,8 @@ export const FilterPanel = ({
   missing,
   rosaries,
   search,
-  addsPercent,
-  onAddsPercent,
+  percentOnly,
+  onPercentOnly,
   onTab,
   onBack,
   onSearch,
@@ -66,8 +66,8 @@ export const FilterPanel = ({
         </InputGroupAddon>
       </InputGroup>
       <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
-        Adds %
-        <Switch checked={addsPercent} onCheckedChange={onAddsPercent} />
+        % only
+        <Switch checked={percentOnly} onCheckedChange={onPercentOnly} />
       </label>
     </div>
     {isTab(place) ? (

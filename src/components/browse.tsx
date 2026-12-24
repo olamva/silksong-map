@@ -17,8 +17,8 @@ interface BrowseProps {
   found: Set<string>;
   unknown: Record<string, number>;
   search: string;
-  addsPercent: boolean;
-  onAddsPercent: (on: boolean) => void;
+  percentOnly: boolean;
+  onPercentOnly: (on: boolean) => void;
   selected: string | null;
   onTab: (tab: Tab) => void;
   onEnter: (group: Group) => void;
@@ -39,8 +39,8 @@ export const Browse = ({
   found,
   unknown,
   search,
-  addsPercent,
-  onAddsPercent,
+  percentOnly,
+  onPercentOnly,
   selected,
   onTab,
   onEnter,
@@ -70,8 +70,8 @@ export const Browse = ({
             : null
         }
         search={search}
-        addsPercent={addsPercent}
-        onAddsPercent={onAddsPercent}
+        percentOnly={percentOnly}
+        onPercentOnly={onPercentOnly}
         onTab={onTab}
         onBack={onBack}
         onSearch={onSearch}
