@@ -101,15 +101,20 @@ export const ItemDetails = ({
 }: ItemDetailsProps) => {
   const [showHint, setShowHint] = useState(false);
   const found = allFound.has(item.id);
-  const sources = items.filter(
-    ({ id, gives }) => id === item.wish || gives === item.id,
-  );
+  const wish = items.find(({ id }) => id === item.wish);
+  const givers = items.filter(({ gives }) => gives === item.id);
+  const needed = items.filter((entry) => entry.wish === item.id);
   const required = Map.groupBy(
-    items.filter(({ id }) => item.after.includes(id)),
+    items.filter(
+      (entry) =>
+        givers.includes(entry) ||
+        (item.after.includes(entry.id) &&
+          !needed.includes(entry) &&
+          !givers.some(({ after }) => after.includes(entry.id))),
+    ),
     ({ id, stack }) => stack ?? id,
   );
   const LockIcon = isLocked(item, allFound) ? Lock : LockOpen;
-  const needed = items.filter((entry) => entry.wish === item.id);
 
   return (
     <div className="relative p-4">
@@ -144,11 +149,20 @@ export const ItemDetails = ({
           </div>
         </div>
       </div>
-      {required.size > 0 && (
-        <div className="mt-3 flex gap-2 pr-18 text-sm">
-          <span className="flex h-7 items-center gap-1.5 text-muted-foreground pointer-coarse:h-10">
+      {(required.size > 0 || needed.length > 0) && (
+        <div
+          className={cn("mt-3 flex gap-2 text-sm", !needed.length && "pr-18")}
+        >
+          <span
+            className={cn(
+              "flex items-center gap-1.5 whitespace-nowrap text-muted-foreground",
+              required.size
+                ? "h-7 pointer-coarse:h-10"
+                : "h-9 pointer-coarse:h-11",
+            )}
+          >
             <LockIcon className="size-4" aria-hidden />
-            Requires
+            Requires{item.needs && ` ${item.needs} of`}
           </span>
           <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
             {[...required].map(([key, entries]) => {
@@ -167,43 +181,35 @@ export const ItemDetails = ({
                 />
               );
             })}
+            {needed.map(({ id, name, icon }) => (
+              <Button
+                key={id}
+                variant="secondary"
+                size="icon-lg"
+                className="relative pointer-coarse:size-11"
+                aria-label={name}
+                title={name}
+                onClick={() => onShow(id)}
+              >
+                <GameIcon
+                  icon={icon}
+                  className={cn("size-7", allFound.has(id) && "opacity-30")}
+                />
+                {allFound.has(id) && (
+                  <Check className="absolute size-5 text-good" />
+                )}
+              </Button>
+            ))}
           </div>
         </div>
       )}
       <Reward item={item} act={act} found={allFound} onShow={onShow} />
-      {sources.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5 pr-18">
-          {sources.map((source) => (
-            <ItemLink
-              key={source.id}
-              item={source}
-              found={allFound}
-              onShow={onShow}
-            />
-          ))}
-        </div>
-      )}
-      {needed.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {needed.map(({ id, name, icon }) => (
-            <Button
-              key={id}
-              variant="secondary"
-              size="icon-lg"
-              className="relative pointer-coarse:size-11"
-              aria-label={name}
-              title={name}
-              onClick={() => onShow(id)}
-            >
-              <GameIcon
-                icon={icon}
-                className={cn("size-7", allFound.has(id) && "opacity-30")}
-              />
-              {allFound.has(id) && (
-                <Check className="absolute size-5 text-good" />
-              )}
-            </Button>
-          ))}
+      {wish && (
+        <div className="mt-3 flex gap-2 pr-18 text-sm">
+          <span className="flex h-7 items-center whitespace-nowrap text-muted-foreground pointer-coarse:h-10">
+            Needed for
+          </span>
+          <ItemLink item={wish} found={allFound} onShow={onShow} />
         </div>
       )}
       <div

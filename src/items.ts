@@ -19,6 +19,7 @@ export const categories = {
   memento: { name: "Mementos", icon: "extras-craw-memento" },
   key: { name: "Key Items", icon: "items-simple-key" },
   silkeater: { name: "Silkeaters", icon: "extras-silkeater" },
+  home: { name: "Bellhome", icon: "home-gramophone" },
   quest: { name: "Quest Items", icon: "extras-mossberry" },
   wish: { name: "Wishes", icon: "wishes-wayfarer" },
 };
@@ -46,6 +47,7 @@ export interface Item {
   reward?: string;
   rewardIcon?: string;
   needs?: number;
+  oneOf?: string;
   percent: number;
   x: number;
   y: number;
@@ -93,6 +95,7 @@ export const categoryGroups: Record<string, Category[]> = {
     "memento",
     "key",
     "silkeater",
+    "home",
   ],
   "Quests and bosses": ["wish", "quest", "boss"],
 };

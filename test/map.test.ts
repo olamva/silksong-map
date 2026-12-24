@@ -17,6 +17,7 @@ import {
   parseProgress,
   resolveFound,
   toggleFound,
+  withoutRivals,
 } from "../src/progress.ts";
 import { areaAct, landView, onMap } from "../src/views.ts";
 
@@ -197,6 +198,16 @@ test("the relics sell for the totals of the game", () => {
   assert.equal(sum(scrounge!.filter(({ dlc }) => !dlc)), 2760);
   assert.equal(sum(scrounge!), 3030);
   assert.equal(sum(cardinius!), 1520);
+});
+
+test("a player can own only one quill", () => {
+  const left = (...marked: string[]) =>
+    withoutRivals(items, marked)
+      .map(({ id }) => id)
+      .filter((id) => id.startsWith("quill"));
+  assert.deepEqual(left("compass"), ["quill", "quill-red", "quill-purple"]);
+  assert.deepEqual(left("quill-red"), ["quill-red"]);
+  assert.equal(withoutRivals(items, ["quill"]).length, items.length - 2);
 });
 
 test("each stack has a name, and wishes link to items", () => {

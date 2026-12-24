@@ -26,6 +26,7 @@ import {
   matches,
   maxPercent,
   toggleFound,
+  withoutRivals,
 } from "./progress.ts";
 import { progressOf } from "./saves.ts";
 import { goTo, usePlace } from "./use-place.ts";
@@ -73,8 +74,12 @@ export const App = () => {
   );
   const all = filters.steel ? steelItems : items;
   const counted = useMemo(
-    () => all.filter((item) => inGame(item, filters)),
-    [all, filters],
+    () =>
+      withoutRivals(
+        all.filter((item) => inGame(item, filters)),
+        marked,
+      ),
+    [all, filters, marked],
   );
   const {
     found,

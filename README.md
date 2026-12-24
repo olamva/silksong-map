@@ -27,9 +27,9 @@ The database stores a hash of the Google account ID, and no name or email addres
 `src/items.json` holds each item with its area, Act, position, icon, hint and guide link.
 The item list comes from [silksongchecklists.com](https://www.silksongchecklists.com). The hints come from the [Hollow Knight Wiki](https://hollowknight.wiki) and the linked guides.
 The list also has 3 Memory Lockets and 5 bosses from Sea of Sorrow, and the 30 lost Fleas.
-Relics, mementos, keys, quest items and wishes add no percent.
-`stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish. A found wish also finds its quest items. `needs` is set on a wish that needs only some of them. `gives` links a wish or a boss to the item that it rewards. A found wish or boss also finds that item, and the found item also finds its wish and boss. `reward` names a reward that is not in the list, and `rewardIcon` holds its icon. `after` lists the items that the player must find or complete first. A reward also gets the `after` of the wish or boss that gives it.
-`rosaries` and `craftmetal` hold the price. `act3Rosaries` holds the price in Act 3, if it differs, and is 0 when the item is then free. Do not write prices in `hint`.
+Relics, mementos, keys, Bellhome items, quest items and wishes add no percent.
+`stack` joins items that look the same, so that a player can enter a count. `wish` links a quest item to its wish. A found wish also finds its quest items. `needs` is set on a wish that needs only some of them. `gives` links a wish or a boss to the item that it rewards. A found wish or boss also finds that item, and the found item also finds its wish and boss. `reward` names a reward that is not in the list, and `rewardIcon` holds its icon. `after` lists the items that the player must find or complete first. A reward also gets the `after` of the wish or boss that gives it. `oneOf` joins items of which a player can own only one. A found one hides the others.
+`rosaries` and `craftmetal` hold the price. `act3Rosaries` holds the price in Act 3, if it differs, and is 0 when the item is then free. Do not write prices in `hint`, or anything that `after`, `wish` or `gives` already shows.
 `pays` holds the rosaries that a wish rewards or that a relic sells for, and `act3Pays` holds the amount in Act 3, if it differs. A necklace counts as the rosaries that it contains, and a repeatable wish counts once.
 `src/pins.json` holds the benches, Bellways, Ventricas, Seaswimmers and shops.
 
