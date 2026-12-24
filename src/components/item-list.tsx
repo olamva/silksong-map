@@ -20,7 +20,7 @@ const Section = ({ name, icon, count, children }: SectionProps) => (
       <h2 className="sticky top-0 z-10 flex items-center gap-1.5 bg-(--panel) px-4 pt-4 pb-2 text-sm font-medium first:pt-2">
         {icon && <GameIcon icon={icon} className="-my-1 size-7" />}
         {name}
-        <span className="ml-auto font-normal text-muted-foreground tabular-nums">
+        <span className="-mr-2 ml-auto w-8 shrink-0 text-center font-normal text-muted-foreground tabular-nums pointer-coarse:w-11">
           {count || ""}
         </span>
       </h2>
