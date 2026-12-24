@@ -162,15 +162,6 @@
   }
 }
 
-@keyframes tendril {
-  from {
-    transform: rotate(calc(var(--bend) - 7deg));
-  }
-  to {
-    transform: rotate(calc(var(--bend) + 7deg));
-  }
-}
-
 @keyframes wave {
   to {
     transform: translateX(-24px);
@@ -260,11 +251,6 @@
   animation: spore 8s linear infinite;
 }
 
-.tendril {
-  transform: rotate(var(--bend));
-  animation: tendril 2.2s ease-in-out infinite alternate;
-}
-
 .wave {
   animation: wave 7s linear infinite;
 }
@@ -307,7 +293,6 @@
   .cog,
   .moss,
   .spore,
-  .tendril,
   .wave,
   .thread,
   .drop,

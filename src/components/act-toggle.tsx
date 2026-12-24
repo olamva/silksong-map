@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { type CSSProperties, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { tendrilPath } from "../tendril.ts";
 
 const acts = [1, 2, 3];
 
@@ -13,10 +14,78 @@ const spores = [
 ];
 
 const tendrils = [
-  { x: 189, size: 11, bend: 10 },
-  { x: 195, size: 8, bend: -11 },
-  { x: 204, size: 9, bend: 9 },
-  { x: 247, size: 6, bend: -11 },
+  {
+    x: 189,
+    length: 38,
+    width: 4.8,
+    lean: -0.2,
+    hook: 3,
+    wave: 0.3,
+    period: 5.3,
+  },
+  {
+    x: 195,
+    length: 25,
+    width: 3.6,
+    lean: 0.15,
+    hook: 2.7,
+    wave: 0.35,
+    period: 4.1,
+  },
+  {
+    x: 201,
+    length: 31,
+    width: 1.7,
+    lean: -0.1,
+    hook: 0.9,
+    wave: 0.9,
+    period: 6.7,
+  },
+  {
+    x: 206,
+    length: 15,
+    width: 2.6,
+    lean: 0.4,
+    hook: 2.2,
+    wave: 0.3,
+    period: 3.7,
+  },
+  {
+    x: 248,
+    length: 16,
+    width: 2.6,
+    lean: -0.4,
+    hook: -2.2,
+    wave: 0.3,
+    period: 3.9,
+  },
+  {
+    x: 254,
+    length: 32,
+    width: 1.7,
+    lean: 0.1,
+    hook: -0.9,
+    wave: 0.9,
+    period: 7.3,
+  },
+  {
+    x: 259,
+    length: 27,
+    width: 3.8,
+    lean: 0.1,
+    hook: -2.8,
+    wave: 0.35,
+    period: 4.7,
+  },
+  {
+    x: 267,
+    length: 39,
+    width: 5,
+    lean: 0.05,
+    hook: -2.9,
+    wave: 0.3,
+    period: 5.9,
+  },
 ];
 
 const threads = [
@@ -46,34 +115,41 @@ const past = (dim: boolean) =>
     dim ? "opacity-65" : "opacity-0",
   );
 
-interface TendrilProps {
-  size: number;
-  offset: number;
-  depth?: number;
-}
+const Tendrils = ({ active }: { active: boolean }) => {
+  const paths = useRef<(SVGPathElement | null)[]>([]);
+  const grown = useRef(active ? 1 : 0);
 
-const Tendril = ({ size, offset, depth = 0 }: TendrilProps) => {
-  const base = 0.4 + (size - depth) * 0.3;
-  const tip = base - 0.3;
+  useEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    let last = performance.now();
+    const draw = (now: number) => {
+      const target = active ? 1 : 0;
+      grown.current += (target - grown.current) * (1 - 0.99 ** (now - last));
+      if (still || Math.abs(target - grown.current) < 0.01)
+        grown.current = target;
+      last = now;
+      tendrils.forEach((tendril, index) =>
+        paths.current[index]?.setAttribute(
+          "d",
+          tendrilPath(tendril, still ? 0 : now / 1000, grown.current),
+        ),
+      );
+      if (!still && (active || grown.current))
+        frame = requestAnimationFrame(draw);
+    };
+    draw(last);
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
 
-  return (
-    <g
-      className="tendril"
-      stroke="#000"
-      strokeWidth="0.5"
-      strokeLinejoin="round"
-      style={{ animationDelay: `${offset + depth * 0.3}s` }}
-    >
-      <path d={`M${-base} 0L${-tip} -3.4H${tip}L${base} 0Z`} />
-      <circle cy="-3.4" r={tip} />
-      {depth % 3 === 2 && <path d={`M0 0L${-tip - 2.4} -3.6L0 -3.2Z`} />}
-      {depth + 1 < size && (
-        <g transform="translate(0 -3.4)">
-          <Tendril size={size} offset={offset} depth={depth + 1} />
-        </g>
-      )}
-    </g>
-  );
+  return tendrils.map(({ x }, index) => (
+    <path
+      key={x}
+      ref={(path) => {
+        paths.current[index] = path;
+      }}
+    />
+  ));
 };
 
 interface ShadeProps {
@@ -84,11 +160,16 @@ interface ShadeProps {
   delay: number;
 }
 
+const rim = { stroke: "#68707b", strokeWidth: 1.4, paintOrder: "stroke" };
+
 const Shade = ({ x, y, scale = 1, fill = "#000", delay }: ShadeProps) => (
   <g transform={`translate(${x} ${y}) scale(${scale})`} fill={fill}>
     <g className="shade" style={{ animationDelay: `${delay}s` }}>
-      <path d="M-2.4 4L-5.5 18H5.5L2.4 4Z" />
-      <path d="M0 6.5C-4.4 6.5 -6.8 4 -6.8 0.4C-6.8 -2.6 -8.2 -4.4 -8.2 -8.4C-8.2 -12.4 -6.4 -15.4 -3.8 -17.4C-4.3 -15.6 -4.3 -14.4 -3.6 -13.2L-4.9 -12.6C-5.2 -9.6 -4.6 -7 -3.4 -5.2Q0 -6.2 3.4 -5.2C4.6 -7 5.2 -9.6 4.9 -12.6L3.6 -13.2C4.3 -14.4 4.3 -15.6 3.8 -17.4C6.4 -15.4 8.2 -12.4 8.2 -8.4C8.2 -4.4 6.8 -2.6 6.8 0.4C6.8 4 4.4 6.5 0 6.5Z" />
+      <path d="M-2.4 4L-5.5 18H5.5L2.4 4Z" {...rim} />
+      <path
+        {...rim}
+        d="M0 6.5C-4.4 6.5 -6.8 4 -6.8 0.4C-6.8 -2.6 -8.2 -4.4 -8.2 -8.4C-8.2 -12.4 -6.4 -15.4 -3.8 -17.4C-4.3 -15.6 -4.3 -14.4 -3.6 -13.2L-4.9 -12.6C-5.2 -9.6 -4.6 -7 -3.4 -5.2Q0 -6.2 3.4 -5.2C4.6 -7 5.2 -9.6 4.9 -12.6L3.6 -13.2C4.3 -14.4 4.3 -15.6 3.8 -17.4C6.4 -15.4 8.2 -12.4 8.2 -8.4C8.2 -4.4 6.8 -2.6 6.8 0.4C6.8 4 4.4 6.5 0 6.5Z"
+      />
       <g className="gaze" style={{ animationDelay: `${delay}s` }}>
         <g className="eyes" fill="#fff" style={{ animationDelay: `${delay}s` }}>
           <ellipse cx="-3.1" cy="1.2" rx="1.9" ry="2.6" />
@@ -207,25 +288,10 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => (
             />
           </g>
         ))}
-        {act === 3 && <Shades />}
       </g>
-      {tendrils.map(({ x, size, bend }, index) => (
-        <g key={x} transform={`translate(${x} 50)`}>
-          <g
-            className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
-            style={
-              {
-                "--bend": `${bend}deg`,
-                transform: `scale(${act < 3 ? 0 : 1})`,
-                transitionDelay: act < 3 ? "0s" : `${0.1 + index * 0.05}s`,
-              } as CSSProperties
-            }
-          >
-            <Tendril size={size} offset={index * -1.3 - 3} />
-          </g>
-        </g>
-      ))}
+      <Tendrils active={act === 3} />
       <g clipPath="url(#void)">
+        {act === 3 && <Shades />}
         {drops.map(({ x, r }, index) => (
           <circle
             key={x}
