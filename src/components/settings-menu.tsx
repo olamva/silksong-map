@@ -38,16 +38,13 @@ export const SettingsMenu = ({
           <Button
             variant="ghost"
             size="icon"
-            className="relative -mr-2 pointer-coarse:-mr-3 pointer-coarse:size-11"
+            className="-mr-2 pointer-coarse:-mr-3 pointer-coarse:size-11"
             aria-label="Settings"
             title="Settings"
           />
         }
       >
         <Settings2 />
-        {(options.act < 3 || percentOnly) && (
-          <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
-        )}
       </PopoverTrigger>
       <PopoverContent
         ref={popup}
