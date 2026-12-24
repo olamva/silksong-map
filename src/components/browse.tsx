@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { type Item, rosariesIn } from "../items.ts";
+import { type Item, paysIn, rosariesIn } from "../items.ts";
 import { type Group, isTab, type Place, type Tab } from "../places.ts";
 import type { MapMarker } from "../progress.ts";
 import { FilterPanel } from "./filter-panel.tsx";
@@ -58,17 +58,18 @@ export const Browse = ({
       ? markers.filter(({ note }) => note.toLowerCase().includes(term))
       : [];
   const missing = visible.filter((item) => !found.has(item.id));
+  const total = (rosaries: typeof rosariesIn) =>
+    visible.some((item) => rosaries(item, act))
+      ? missing.reduce((sum, item) => sum + rosaries(item, act), 0)
+      : null;
 
   return (
     <>
       <FilterPanel
         place={place}
         missing={listed.length + missing.length}
-        rosaries={
-          visible.some((item) => rosariesIn(item, act))
-            ? missing.reduce((sum, item) => sum + rosariesIn(item, act), 0)
-            : null
-        }
+        cost={total(rosariesIn)}
+        rewards={total(paysIn)}
         search={search}
         percentOnly={percentOnly}
         onPercentOnly={onPercentOnly}

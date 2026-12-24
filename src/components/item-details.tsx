@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
-import { type Item, items, rosariesIn, stacks } from "../items.ts";
+import { type Item, items, paysIn, rosariesIn, stacks } from "../items.ts";
 import { isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
@@ -61,6 +61,31 @@ interface ItemDetailsProps {
   onShow: (id: string) => void;
 }
 
+const Reward = ({
+  item,
+  act,
+  found,
+  onShow,
+}: Pick<ItemDetailsProps, "item" | "act" | "found" | "onShow">) => {
+  const reward = items.find(({ id }) => id === item.gives);
+  const pays = paysIn(item, act);
+  if (!item.reward && !reward && !pays) return null;
+
+  return (
+    <div className="mt-3 flex items-center gap-2 text-sm">
+      <span className="text-muted-foreground">
+        {item.cat === "relic" ? "Sells for" : "Reward"}
+      </span>
+      {reward ? (
+        <ItemLink item={reward} found={found} onShow={onShow} />
+      ) : (
+        item.reward
+      )}
+      <Price icon="items-rosaries" label="Rosaries" of={pays} />
+    </div>
+  );
+};
+
 export const ItemDetails = ({
   item,
   act,
@@ -75,7 +100,6 @@ export const ItemDetails = ({
   const sources = items.filter(
     ({ id, gives }) => id === item.wish || gives === item.id,
   );
-  const reward = items.find(({ id }) => id === item.gives);
   const required = Map.groupBy(
     items.filter(({ id }) => item.after.includes(id)),
     ({ id, stack }) => stack ?? id,
@@ -142,16 +166,7 @@ export const ItemDetails = ({
           </div>
         </div>
       )}
-      {(item.reward || reward) && (
-        <div className="mt-3 flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Reward</span>
-          {reward ? (
-            <ItemLink item={reward} found={allFound} onShow={onShow} />
-          ) : (
-            item.reward
-          )}
-        </div>
-      )}
+      <Reward item={item} act={act} found={allFound} onShow={onShow} />
       {sources.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5 pr-18">
           {sources.map((source) => (
