@@ -1,7 +1,6 @@
-import { ChevronLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
-import { Button } from "@/components/ui/button";
+import { BackButton } from "./components/back-button.tsx";
 import { BrowseSheet, type Level } from "./components/browse-sheet.tsx";
 import { Browse } from "./components/browse.tsx";
 import { CountsDialog } from "./components/counts-dialog.tsx";
@@ -44,6 +43,7 @@ export const App = () => {
   );
   const { act, steel, dlc, percentOnly, hidden, place, search, item } = address;
   const [sheet, setSheet] = useState<Level>("peek");
+  const [trail, setTrail] = useState<(string | null)[]>([]);
   const [peek, setPeek] = useState(112);
   const [showCounts, setShowCounts] = useState(false);
   const [showSaves, setShowSaves] = useState(false);
@@ -134,22 +134,32 @@ export const App = () => {
       });
     }
   };
-  const show = (id: string) => {
+  const root = () => (wide || sheet === "peek" ? [] : [null]);
+  const show = (id: string, from: typeof trail = root()) => {
     setJustFound(null);
+    setTrail(from);
     go({ item: id });
   };
   const focusOn = (id: string | null) => {
     const spot = [...markers, ...hubs, ...all].find((entry) => entry.id === id);
     if (spot) setFocus({ ...spot });
   };
-  const showOnMap = (id: string) => {
-    show(id);
+  const showOnMap = (id: string, from?: typeof trail) => {
+    show(id, from);
     focusOn(id);
   };
   useEffect(() => {
+    setTrail(root());
     if (saves.ready) focusOn(item);
   }, [visit, saves.ready]);
   const closeDetails = () => go({ item: null });
+  const goBack = () => {
+    const last = trail.at(-1);
+    if (last) showOnMap(last, trail.slice(0, -1));
+    else closeDetails();
+  };
+  const path = [...trail, item];
+  const back = trail.length > 0 && <BackButton onClick={goBack} />;
   const settle = () => setSheet((last) => (last === "full" ? "half" : last));
   const browse = (next: Place) => go({ place: next, search: "" });
   const enter = (group: Group) => {
@@ -185,6 +195,7 @@ export const App = () => {
   const details = selectedMarker ? (
     <MarkerDetails
       key={selectedMarker.id}
+      back={back}
       marker={selectedMarker}
       onChange={(next) =>
         setProgress((last) => ({
@@ -203,36 +214,26 @@ export const App = () => {
   ) : selectedHub ? (
     <HubDetails
       key={selectedHub.id}
+      back={back}
       hub={selectedHub}
       found={found}
       unknown={unknown}
       onToggle={toggle}
-      onShow={show}
+      onShow={(id) => show(id, path)}
     />
   ) : (
     selectedItem && (
-      <>
-        {itemHub && (
-          <Button
-            variant="ghost"
-            className="mt-2 -mb-2 ml-2 pointer-coarse:h-11"
-            onClick={() => show(itemHub.id)}
-          >
-            <ChevronLeft aria-hidden />
-            {itemHub.name}
-          </Button>
-        )}
-        <ItemDetails
-          key={selectedItem.id}
-          item={selectedItem}
-          act={act}
-          found={found}
-          unknown={unknown}
-          justFound={justFound === selectedItem.id}
-          onToggle={() => toggle(selectedItem.id)}
-          onShow={showOnMap}
-        />
-      </>
+      <ItemDetails
+        key={selectedItem.id}
+        back={back}
+        item={selectedItem}
+        act={act}
+        found={found}
+        unknown={unknown}
+        justFound={justFound === selectedItem.id}
+        onToggle={() => toggle(selectedItem.id)}
+        onShow={(id) => showOnMap(id, path)}
+      />
     )
   );
   const active = details ? item : null;
@@ -321,7 +322,10 @@ export const App = () => {
           wide={wide}
           open={saves.ready && !!active}
           name={detailsName}
-          onClose={closeDetails}
+          onClose={() => {
+            closeDetails();
+            setSheet("peek");
+          }}
         >
           {details}
         </DetailsPanel>

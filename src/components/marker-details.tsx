@@ -1,4 +1,5 @@
 import { Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { type MapMarker, markerIcons } from "../progress.ts";
@@ -16,18 +17,21 @@ const titles = Object.fromEntries(
 );
 
 interface MarkerDetailsProps {
+  back: ReactNode;
   marker: MapMarker;
   onChange: (marker: MapMarker) => void;
   onDelete: () => void;
 }
 
 export const MarkerDetails = ({
+  back,
   marker,
   onChange,
   onDelete,
 }: MarkerDetailsProps) => (
   <div className="flex flex-col gap-3 p-4">
-    <div className="flex items-center gap-2 lg:pr-8">
+    <div className="flex items-center gap-3 lg:pr-8">
+      {back}
       <Segmented
         label="Marker"
         className="h-11 flex-1"

@@ -101,14 +101,14 @@ export const FilterPanel = ({
       />
     ) : (
       <Button
-        variant="secondary"
-        className="w-full justify-start gap-1.5 px-2 pointer-coarse:h-11"
+        variant="ghost"
+        className="-mx-2 justify-start px-2 pointer-coarse:h-11"
         aria-label={`Back from ${groupName(place)}`}
         onClick={onBack}
       >
         <ChevronLeft aria-hidden />
         {groupName(place)}
-        <span className="ml-auto pr-1 font-normal text-muted-foreground tabular-nums">
+        <span className="ml-auto font-normal text-muted-foreground tabular-nums">
           {missing || ""}
         </span>
       </Button>
