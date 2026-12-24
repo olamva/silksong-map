@@ -150,6 +150,8 @@ export const App = () => {
   const settle = () => setSheet((last) => (last === "full" ? "half" : last));
   const browse = (next: Place) => go({ place: next, search: "" });
   const enter = (group: Group) => {
+    const [only, another] = reachable.filter(({ cat }) => cat === group);
+    if (only && !another) return showOnMap(only.id);
     closeDetails();
     browse(group === place ? tabOf(place) : group);
   };
