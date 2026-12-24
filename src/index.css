@@ -137,6 +137,107 @@
   }
 }
 
+@keyframes cog {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes moss {
+  to {
+    transform: scaleY(1.35);
+  }
+}
+
+@keyframes spore {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(5px, -26px);
+  }
+}
+
+@keyframes wave {
+  to {
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes haze {
+  from {
+    transform: translateX(-7px);
+  }
+  to {
+    transform: translateX(7px);
+  }
+}
+
+@keyframes drop {
+  0% {
+    transform: none;
+  }
+  70% {
+    transform: translate(2px, -30px);
+  }
+  100% {
+    transform: translate(-1px, -42px) scale(0);
+  }
+}
+
+@keyframes thread {
+  from {
+    transform: skewX(-8deg);
+  }
+  to {
+    transform: skewX(8deg);
+  }
+}
+
+.cog {
+  animation: cog 20s linear infinite;
+}
+
+.cog-small {
+  animation-duration: 10s;
+  animation-direction: reverse;
+}
+
+.moss {
+  animation: moss 3s ease-in-out infinite alternate;
+}
+
+.moss-floor {
+  transform-origin: bottom;
+  animation-delay: -1.5s;
+}
+
+.spore {
+  animation: spore 8s linear infinite;
+}
+
+.wave {
+  animation: wave 7s linear infinite;
+}
+
+.haze {
+  animation: haze 9s ease-in-out infinite alternate;
+}
+
+.thread {
+  animation: thread 4s ease-in-out infinite alternate;
+}
+
+.drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drop 9s linear infinite;
+}
+
 .pop {
   animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -147,6 +248,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cog,
+  .moss,
+  .spore,
+  .wave,
+  .haze,
+  .thread,
+  .drop,
   .pop,
   .draw path {
     animation: none;
