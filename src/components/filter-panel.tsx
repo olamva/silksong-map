@@ -14,10 +14,23 @@ import { Segmented } from "./segmented.tsx";
 
 const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
 
+interface AmountProps {
+  label: string;
+  of: number;
+}
+
+const Amount = ({ label, of }: AmountProps) => (
+  <span className="text-muted-foreground tabular-nums last:ml-auto last:font-medium last:text-foreground">
+    <span className="font-normal text-muted-foreground">{label}</span>{" "}
+    {of.toLocaleString("en")}
+  </span>
+);
+
 interface FilterPanelProps {
   place: Place;
   missing: number;
-  rosaries: number | null;
+  cost: number | null;
+  rewards: number | null;
   search: string;
   percentOnly: boolean;
   onPercentOnly: (on: boolean) => void;
@@ -30,7 +43,8 @@ interface FilterPanelProps {
 export const FilterPanel = ({
   place,
   missing,
-  rosaries,
+  cost,
+  rewards,
   search,
   percentOnly,
   onPercentOnly,
@@ -92,13 +106,14 @@ export const FilterPanel = ({
         </span>
       </Button>
     )}
-    {rosaries !== null && (
-      <p className="flex h-7 items-center gap-1.5 text-sm md:max-lg:col-span-2">
-        <span className="text-muted-foreground">Rosaries needed</span>
-        <GameIcon icon="items-rosaries" className="ml-auto size-5" />
-        <span className="font-medium tabular-nums">
-          {rosaries.toLocaleString("en")}
-        </span>
+    {(cost !== null || rewards !== null) && (
+      <p className="flex h-7 items-center gap-2 text-sm whitespace-nowrap md:max-lg:col-span-2">
+        <GameIcon icon="items-rosaries" label="Rosaries" />
+        {cost !== null && rewards !== null && <Amount label="Cost" of={cost} />}
+        {rewards !== null && <Amount label="Rewards" of={rewards} />}
+        {cost !== null && (
+          <Amount label="Needed" of={Math.max(0, cost - (rewards ?? 0))} />
+        )}
       </p>
     )}
   </div>

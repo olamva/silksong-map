@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
-import { type Item, items, rosariesIn, stacks } from "../items.ts";
+import { type Item, items, paysIn, rosariesIn, stacks } from "../items.ts";
 import { isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
@@ -61,6 +61,35 @@ interface ItemDetailsProps {
   onShow: (id: string) => void;
 }
 
+const Reward = ({
+  item,
+  act,
+  found,
+  onShow,
+}: Pick<ItemDetailsProps, "item" | "act" | "found" | "onShow">) => {
+  const reward = items.find(({ id }) => id === item.gives);
+  const pays = paysIn(item, act) || item.pays;
+  if (!item.reward && !reward && !pays) return null;
+
+  return (
+    <div className="mt-3 flex gap-2 text-sm">
+      <span className="flex h-7 items-center text-muted-foreground pointer-coarse:h-10">
+        {item.cat === "relic" ? "Sells for" : "Reward"}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+        {reward && <ItemLink item={reward} found={found} onShow={onShow} />}
+        <span className="flex h-7 items-center gap-2 whitespace-nowrap empty:hidden pointer-coarse:h-10">
+          {item.rewardIcon && (
+            <GameIcon icon={item.rewardIcon} className="-mr-0.5 size-6" />
+          )}
+          {item.reward}
+          <Price icon="items-rosaries" label="Rosaries" of={pays} />
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export const ItemDetails = ({
   item,
   act,
@@ -75,7 +104,6 @@ export const ItemDetails = ({
   const sources = items.filter(
     ({ id, gives }) => id === item.wish || gives === item.id,
   );
-  const reward = items.find(({ id }) => id === item.gives);
   const required = Map.groupBy(
     items.filter(({ id }) => item.after.includes(id)),
     ({ id, stack }) => stack ?? id,
@@ -142,16 +170,7 @@ export const ItemDetails = ({
           </div>
         </div>
       )}
-      {(item.reward || reward) && (
-        <div className="mt-3 flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Reward</span>
-          {reward ? (
-            <ItemLink item={reward} found={allFound} onShow={onShow} />
-          ) : (
-            item.reward
-          )}
-        </div>
-      )}
+      <Reward item={item} act={act} found={allFound} onShow={onShow} />
       {sources.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5 pr-18">
           {sources.map((source) => (
@@ -200,7 +219,7 @@ export const ItemDetails = ({
       <div
         className={cn(
           "flex min-h-9 gap-2 pr-20",
-          needed.length ? "mt-8" : "mt-4",
+          needed.length || item.rewardIcon ? "mt-8" : "mt-4",
         )}
       >
         {item.hint && (

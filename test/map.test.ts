@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { areaIds } from "../src/areas.ts";
 import { fillHubs } from "../src/hubs.ts";
-import { items, stacks } from "../src/items.ts";
+import { items, paysIn, stacks } from "../src/items.ts";
 import { frameOf, visibleTiles } from "../src/layout.ts";
 import { pins } from "../src/pins.ts";
 import { inPlace, isPlace, sectionsOf } from "../src/places.ts";
@@ -185,6 +185,20 @@ test("Berry Picking proves only 3 of the 7 Mossberries", () => {
   assert.deepEqual(unknown, { mossberry: 3 });
 });
 
+test("the relics sell for the totals of the game", () => {
+  const sum = (sold: typeof items) =>
+    sold.reduce((total, item) => total + paysIn(item, 3), 0);
+  const relics = items.filter(({ cat }) => cat === "relic");
+  const [scrounge, cardinius] = [false, true].map((cylinder) =>
+    relics.filter(
+      ({ icon }) => (icon === "extras-psalm-cylinder") === cylinder,
+    ),
+  );
+  assert.equal(sum(scrounge!.filter(({ dlc }) => !dlc)), 2760);
+  assert.equal(sum(scrounge!), 3030);
+  assert.equal(sum(cardinius!), 1520);
+});
+
 test("each stack has a name, and wishes link to items", () => {
   for (const { id, stack, wish, gives } of items) {
     assert.ok(!stack || stacks[stack], id);
@@ -277,8 +291,9 @@ test("a hub lists a reward only when its wish is filtered out", () => {
 });
 
 test("each item has its icon file", () => {
-  for (const { id, icon } of items)
-    assert.ok(existsSync(`public/icons/${icon}.webp`), id);
+  for (const { id, icon, rewardIcon = icon } of items)
+    for (const name of [icon, rewardIcon])
+      assert.ok(existsSync(`public/icons/${name}.webp`), id);
 });
 
 test("a later act and the DLC open more of the map", () => {

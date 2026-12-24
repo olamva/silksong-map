@@ -44,6 +44,7 @@ export interface Item {
   wish?: string;
   gives?: string;
   reward?: string;
+  rewardIcon?: string;
   needs?: number;
   percent: number;
   x: number;
@@ -51,6 +52,8 @@ export interface Item {
   icon: string;
   rosaries?: number;
   act3Rosaries?: number;
+  pays?: number;
+  act3Pays?: number;
   craftmetal?: number;
   hint: string;
   link: string;
@@ -60,6 +63,9 @@ export const rosariesIn = (
   { rosaries = 0, act3Rosaries }: Item,
   act: number,
 ) => (act === 3 ? (act3Rosaries ?? rosaries) : rosaries);
+
+export const paysIn = ({ pays = 0, act3Pays }: Item, act: number) =>
+  act === 3 ? (act3Pays ?? pays) : pays;
 
 const listed = data as (Omit<Item, "after"> & { after?: string[] })[];
 
