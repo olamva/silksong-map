@@ -30,6 +30,7 @@ import type { Grouping } from "../groups.ts";
 import type { Item } from "../items.ts";
 import { type Filters, noFilters, type Status } from "../progress.ts";
 import { CategoryMenu, categoryLabel } from "./category-menu.tsx";
+import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
 
 const statuses: Record<Status, string> = {
@@ -48,6 +49,7 @@ const areaLabel = (area: Filters["area"]) =>
 
 interface FilterPanelProps {
   counted: Item[];
+  rosaries: number;
   filters: Filters;
   search: string;
   grouping: Grouping;
@@ -58,6 +60,7 @@ interface FilterPanelProps {
 
 export const FilterPanel = ({
   counted,
+  rosaries,
   filters,
   search,
   grouping,
@@ -215,6 +218,13 @@ export const FilterPanel = ({
           </SelectContent>
         </Select>
       </div>
+      <p className="flex h-7 items-center gap-1.5 text-sm md:max-lg:col-span-2">
+        <span className="text-muted-foreground">Rosaries needed</span>
+        <GameIcon icon="items-rosaries" className="ml-auto size-5" />
+        <span className="font-medium tabular-nums">
+          {rosaries.toLocaleString("en")}
+        </span>
+      </p>
     </div>
   );
 };

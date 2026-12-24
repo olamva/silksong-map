@@ -85,6 +85,15 @@ export const App = () => {
     () => counted.filter((item) => matches(item, filters, found, search)),
     [counted, filters, found, search],
   );
+  const rosaries = useMemo(
+    () =>
+      counted
+        .filter((item) =>
+          matches(item, { ...filters, status: "missing" }, found, search),
+        )
+        .reduce((sum, item) => sum + (item.rosaries ?? 0), 0),
+    [counted, filters, found, search],
+  );
   const hubs = useMemo(
     () =>
       fillHubs(
@@ -190,6 +199,7 @@ export const App = () => {
     <>
       <FilterPanel
         counted={counted}
+        rosaries={rosaries}
         filters={filters}
         search={search}
         grouping={grouping}
