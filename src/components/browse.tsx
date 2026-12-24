@@ -85,7 +85,7 @@ export const Browse = ({
             (scrolled.current[key] = viewport.scrollTop);
         }}
       >
-        <div className="pb-(--drawer-snap-point-offset)">
+        <div className="pb-(--offscreen)">
           {isTab(place) && !term ? (
             <PlaceIndex
               tab={place}
