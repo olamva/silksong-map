@@ -41,7 +41,7 @@ export const SaveSummary = ({
         className="size-3.5 shrink-0 text-muted-foreground"
       />
     </span>
-    <span className="mt-1 mb-2 flex items-baseline gap-1 text-2xl leading-none font-semibold tabular-nums">
+    <span className="mt-1 mb-2 flex h-6.5 items-baseline gap-1 text-2xl leading-none font-semibold tabular-nums">
       {percent}%
       <span className="text-sm font-normal text-muted-foreground">
         / {total}%
