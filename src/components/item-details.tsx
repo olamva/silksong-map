@@ -11,13 +11,15 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
-import { type Item, items } from "../items.ts";
+import { type Item, items, stacks } from "../items.ts";
 import { isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
-type ItemLinkProps = Pick<ItemDetailsProps, "item" | "found" | "onShow">;
+type ItemLinkProps = Pick<ItemDetailsProps, "item" | "found" | "onShow"> & {
+  name?: string;
+};
 
-const ItemLink = ({ item, found, onShow }: ItemLinkProps) => (
+const ItemLink = ({ item, name = item.name, found, onShow }: ItemLinkProps) => (
   <Button
     variant="secondary"
     size="sm"
@@ -31,7 +33,7 @@ const ItemLink = ({ item, found, onShow }: ItemLinkProps) => (
       />
       {found.has(item.id) && <Check className="absolute text-good" />}
     </span>
-    {item.name}
+    {name}
   </Button>
 );
 
@@ -54,6 +56,7 @@ const Price = ({ icon, label, of, when }: PriceProps) =>
 interface ItemDetailsProps {
   item: Item;
   found: Set<string>;
+  unknown: Record<string, number>;
   justFound: boolean;
   onToggle: () => void;
   onShow: (id: string) => void;
@@ -62,6 +65,7 @@ interface ItemDetailsProps {
 export const ItemDetails = ({
   item,
   found: allFound,
+  unknown,
   justFound,
   onToggle,
   onShow,
@@ -72,7 +76,10 @@ export const ItemDetails = ({
     ({ id, gives }) => id === item.wish || gives === item.id,
   );
   const reward = items.find(({ id }) => id === item.gives);
-  const required = items.filter(({ id }) => item.after.includes(id));
+  const required = Map.groupBy(
+    items.filter(({ id }) => item.after.includes(id)),
+    ({ id, stack }) => stack ?? id,
+  );
   const LockIcon = isLocked(item, allFound) ? Lock : LockOpen;
   const needed = items.filter((entry) => entry.wish === item.id);
 
@@ -111,21 +118,29 @@ export const ItemDetails = ({
           </div>
         </div>
       </div>
-      {required.length > 0 && (
+      {required.size > 0 && (
         <div className="mt-3 flex gap-2 pr-18 text-sm">
           <span className="flex h-7 items-center gap-1.5 text-muted-foreground pointer-coarse:h-10">
             <LockIcon className="size-4" aria-hidden />
             Requires
           </span>
           <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-            {required.map((entry) => (
-              <ItemLink
-                key={entry.id}
-                item={entry}
-                found={allFound}
-                onShow={onShow}
-              />
-            ))}
+            {[...required].map(([key, entries]) => {
+              const missing = entries.filter(({ id }) => !allFound.has(id));
+              const have =
+                entries.length - missing.length + (unknown[key] ?? 0);
+              return (
+                <ItemLink
+                  key={key}
+                  item={missing[0] ?? entries[0]!}
+                  name={
+                    stacks[key] && `${stacks[key]} ${have}/${entries.length}`
+                  }
+                  found={allFound}
+                  onShow={onShow}
+                />
+              );
+            })}
           </div>
         </div>
       )}
