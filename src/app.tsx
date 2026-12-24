@@ -14,7 +14,7 @@ import { SaveScreen } from "./components/save-screen.tsx";
 import { SaveSummary } from "./components/save-summary.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import { fillHubs, sameSpot } from "./hubs.ts";
-import { items, type Kind, kindOf, stacks, steelItems } from "./items.ts";
+import { items, stacks, steelItems } from "./items.ts";
 import type { Point } from "./layout.ts";
 import type { MapLayer } from "./pins.ts";
 import { placeOf } from "./placements.ts";
@@ -41,7 +41,10 @@ export const App = () => {
   const { found: marked, counts, markers } = progress;
   const [act, setAct] = useStored("silksong-act", 3);
   const [hidden, setHidden] = useStored<MapLayer[]>("silksong-hidden", []);
-  const [hiddenKinds, setHiddenKinds] = useStored<Kind[]>("silksong-kinds", []);
+  const [addsPercent, setAddsPercent] = useStored(
+    "silksong-adds-percent",
+    false,
+  );
   const place = usePlace();
   const [tab, setTab] = useState<Tab>("type");
   const [sheet, setSheet] = useState<Level>("peek");
@@ -84,9 +87,9 @@ export const App = () => {
   const reachable = useMemo(
     () =>
       counted.filter(
-        (item) => item.act <= act && !hiddenKinds.includes(kindOf(item)),
+        (item) => item.act <= act && (!addsPercent || item.percent > 0),
       ),
-    [counted, act, hiddenKinds],
+    [counted, act, addsPercent],
   );
   const visible = useMemo(
     () =>
@@ -189,8 +192,8 @@ export const App = () => {
       found={found}
       unknown={unknown}
       search={search}
-      hiddenKinds={hiddenKinds}
-      onHiddenKinds={setHiddenKinds}
+      addsPercent={addsPercent}
+      onAddsPercent={setAddsPercent}
       selected={active}
       onTab={goTo}
       onEnter={enter}

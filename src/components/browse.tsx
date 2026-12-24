@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { type Item, type Kind, rosariesIn } from "../items.ts";
+import { type Item, rosariesIn } from "../items.ts";
 import { type Group, isTab, type Place, type Tab } from "../places.ts";
 import type { MapMarker } from "../progress.ts";
 import { FilterPanel } from "./filter-panel.tsx";
@@ -17,8 +17,8 @@ interface BrowseProps {
   found: Set<string>;
   unknown: Record<string, number>;
   search: string;
-  hiddenKinds: Kind[];
-  onHiddenKinds: (hidden: Kind[]) => void;
+  addsPercent: boolean;
+  onAddsPercent: (on: boolean) => void;
   selected: string | null;
   onTab: (tab: Tab) => void;
   onEnter: (group: Group) => void;
@@ -39,8 +39,8 @@ export const Browse = ({
   found,
   unknown,
   search,
-  hiddenKinds,
-  onHiddenKinds,
+  addsPercent,
+  onAddsPercent,
   selected,
   onTab,
   onEnter,
@@ -70,8 +70,8 @@ export const Browse = ({
             : null
         }
         search={search}
-        hiddenKinds={hiddenKinds}
-        onHiddenKinds={onHiddenKinds}
+        addsPercent={addsPercent}
+        onAddsPercent={onAddsPercent}
         onTab={onTab}
         onBack={onBack}
         onSearch={onSearch}
@@ -88,9 +88,7 @@ export const Browse = ({
         }}
       >
         <div className="pb-(--drawer-snap-point-offset)">
-          {isTab(place) &&
-          !term &&
-          (reachable.length || (place === "type" && markers.length)) ? (
+          {isTab(place) && !term ? (
             <PlaceIndex
               tab={place}
               items={reachable}

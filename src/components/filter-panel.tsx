@@ -7,10 +7,9 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import type { Kind } from "../items.ts";
+import { Switch } from "@/components/ui/switch";
 import { groupName, isTab, type Place, type Tab } from "../places.ts";
 import { GameIcon } from "./game-icon.tsx";
-import { KindsMenu } from "./kinds-menu.tsx";
 import { Segmented } from "./segmented.tsx";
 
 const tabs: Record<Tab, string> = { type: "Types", area: "Areas" };
@@ -20,8 +19,8 @@ interface FilterPanelProps {
   missing: number;
   rosaries: number | null;
   search: string;
-  hiddenKinds: Kind[];
-  onHiddenKinds: (hidden: Kind[]) => void;
+  addsPercent: boolean;
+  onAddsPercent: (on: boolean) => void;
   onTab: (tab: Tab) => void;
   onBack: () => void;
   onSearch: (search: string) => void;
@@ -33,15 +32,15 @@ export const FilterPanel = ({
   missing,
   rosaries,
   search,
-  hiddenKinds,
-  onHiddenKinds,
+  addsPercent,
+  onAddsPercent,
   onTab,
   onBack,
   onSearch,
   onSearchFocus,
 }: FilterPanelProps) => (
   <div className="grid gap-2 px-4 md:max-lg:grid-cols-2">
-    <div className="flex gap-2">
+    <div className="flex gap-3">
       <InputGroup className="pointer-coarse:h-11">
         <InputGroupAddon>
           <Search aria-hidden />
@@ -66,7 +65,10 @@ export const FilterPanel = ({
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
-      <KindsMenu hidden={hiddenKinds} onHidden={onHiddenKinds} />
+      <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium">
+        Adds %
+        <Switch checked={addsPercent} onCheckedChange={onAddsPercent} />
+      </label>
     </div>
     {isTab(place) ? (
       <Segmented
