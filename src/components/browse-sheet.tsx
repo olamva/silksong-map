@@ -48,7 +48,7 @@ export const BrowseSheet = ({
       <DrawerContent
         aria-label="Items"
         initialFocus={false}
-        className="[--panel:var(--popover)]"
+        className="[--offscreen:var(--drawer-snap-point-offset)] [--panel:var(--popover)]"
       >
         <div ref={measure} className="shrink-0">
           <button
