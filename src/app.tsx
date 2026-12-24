@@ -12,7 +12,6 @@ import { MapView } from "./components/map-view.tsx";
 import { MarkerDetails } from "./components/marker-details.tsx";
 import { SaveScreen } from "./components/save-screen.tsx";
 import { SaveSummary } from "./components/save-summary.tsx";
-import { Segmented } from "./components/segmented.tsx";
 import { SettingsMenu } from "./components/settings-menu.tsx";
 import { fillHubs, sameSpot } from "./hubs.ts";
 import { items, stacks, steelItems } from "./items.ts";
@@ -33,8 +32,6 @@ import { goTo, usePlace } from "./use-place.ts";
 import { useSaves } from "./use-saves.ts";
 import { useStored } from "./use-stored.ts";
 import { useWideScreen } from "./use-wide-screen.ts";
-
-const actNames = { 1: "Act 1", 2: "Act 2", 3: "Act 3" };
 
 export const App = () => {
   const wide = useWideScreen();
@@ -160,32 +157,24 @@ export const App = () => {
   };
 
   const summary = (
-    <header className="flex items-center gap-2 px-4 pb-3 lg:pt-3">
-      <h1 className="sr-only">Silksong Map</h1>
-      <SaveSummary
-        name={save.name}
-        steel={save.steel}
-        percent={percent}
-        total={total}
-        share={share}
-        max={max}
-        onOpen={() => setShowSaves(true)}
-      />
-      <Segmented
-        label="Act"
-        className="ml-2"
-        value={`${act}`}
-        options={actNames}
-        onChange={(next) => setAct(Number(next))}
-      />
+    <SaveSummary
+      name={save.name}
+      steel={save.steel}
+      percent={percent}
+      total={total}
+      share={share}
+      max={max}
+      onOpen={() => setShowSaves(true)}
+    >
       <SettingsMenu
-        options={{ dlc: save.dlc, steel: save.steel }}
+        options={filters}
         progress={progress}
+        onAct={setAct}
         onOptions={saves.setOptions}
         onReplace={(next) => setProgress(() => next)}
         onCounts={() => setShowCounts(true)}
       />
-    </header>
+    </SaveSummary>
   );
   const list = (
     <Browse
