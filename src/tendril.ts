@@ -23,7 +23,6 @@ const lash = (phase: number) =>
 export const tendrilPath = (
   { x, length, width, lean, hook, wave, period }: Tendril,
   time: number,
-  grown: number,
 ) => {
   const side = Math.sign(hook);
   const outer: string[] = [];
@@ -49,8 +48,8 @@ export const tendrilPath = (
     inner.push(
       `${(px + side * half * cos).toFixed(2)} ${(py + side * half * sin).toFixed(2)}`,
     );
-    px += (sin * length * grown) / steps;
-    py -= (cos * length * grown) / steps;
+    px += (sin * length) / steps;
+    py -= (cos * length) / steps;
   }
 
   return `M${outer.join("L")}L${inner.reverse().join("L")}Z`;

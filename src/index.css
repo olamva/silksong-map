@@ -189,46 +189,6 @@
   }
 }
 
-@keyframes shade {
-  0%,
-  12%,
-  100% {
-    transform: translateY(32px);
-  }
-  2.5%,
-  10% {
-    transform: none;
-  }
-}
-
-@keyframes gaze {
-  0%,
-  3.5%,
-  6%,
-  100% {
-    transform: none;
-  }
-  4%,
-  5.5% {
-    transform: translate(-0.9px, 0.3px);
-  }
-  7%,
-  12% {
-    transform: translate(0.4px, -2px);
-  }
-}
-
-@keyframes blink {
-  0%,
-  94%,
-  100% {
-    transform: none;
-  }
-  97% {
-    transform: scaleY(0);
-  }
-}
-
 .cog {
   animation: cog 20s linear infinite;
 }
@@ -265,21 +225,6 @@
   animation: drop 9s linear infinite;
 }
 
-.shade {
-  transform: translateY(32px);
-  animation: shade 60s ease-in-out infinite backwards;
-}
-
-.gaze {
-  animation: gaze 60s ease-in-out infinite;
-}
-
-.eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: blink 5s infinite;
-}
-
 .pop {
   animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -296,9 +241,6 @@
   .wave,
   .thread,
   .drop,
-  .shade,
-  .gaze,
-  .eyes,
   .pop,
   .draw path {
     animation: none;
