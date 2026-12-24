@@ -16,7 +16,7 @@ import {
 } from "../layout.ts";
 import { layers, pins } from "../pins.ts";
 import { pinId, placeOf } from "../placements.ts";
-import type { Filters, MapMarker } from "../progress.ts";
+import { type Filters, type MapMarker, shows } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
@@ -128,7 +128,7 @@ interface MapViewProps {
   visible: Item[];
   hubs: Hub[];
   markers: MapMarker[];
-  hidden: Filters["hidden"];
+  shown: Filters["shown"];
   found: Set<string>;
   unknown: Record<string, number>;
   justFound: string | null;
@@ -136,7 +136,7 @@ interface MapViewProps {
   itemHub: Hub | undefined;
   focus: (Point & { id: string }) | null;
   onSelect: (id: string) => void;
-  onHidden: (hidden: Filters["hidden"]) => void;
+  onShown: (shown: Filters["shown"]) => void;
   onPlace: (x: number, y: number) => void;
 }
 
@@ -144,7 +144,7 @@ export const MapView = ({
   visible,
   hubs,
   markers,
-  hidden,
+  shown,
   found,
   unknown,
   justFound,
@@ -152,7 +152,7 @@ export const MapView = ({
   itemHub,
   focus,
   onSelect,
-  onHidden,
+  onShown,
   onPlace,
 }: MapViewProps) => {
   const pane = useRef<HTMLDivElement>(null);
@@ -178,13 +178,13 @@ export const MapView = ({
         })
         .filter(
           (pin) =>
-            !hidden.includes(pin.layer) &&
+            shows({ shown }, pin.layer) &&
             !(
               pin.layer === "shop" &&
               shownHubs.some((hub) => sameSpot(pin, hub))
             ),
         ),
-    [hidden, shownHubs],
+    [shown, shownHubs],
   );
   useEffect(() => {
     const element = pane.current!;
@@ -372,9 +372,9 @@ export const MapView = ({
         </p>
       )}
       <MapControls
-        hidden={hidden}
+        shown={shown}
         placing={placing}
-        onHidden={onHidden}
+        onShown={onShown}
         onPlacing={setPlacing}
         onZoom={zoomBy}
         onShowAll={showAll}

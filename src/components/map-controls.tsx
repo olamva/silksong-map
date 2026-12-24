@@ -7,18 +7,18 @@ import { CategoryMenu } from "./category-menu.tsx";
 const look = "bg-background! pointer-coarse:size-11";
 
 interface MapControlsProps {
-  hidden: Filters["hidden"];
+  shown: Filters["shown"];
   placing: boolean;
-  onHidden: (hidden: Filters["hidden"]) => void;
+  onShown: (shown: Filters["shown"]) => void;
   onPlacing: (placing: boolean) => void;
   onZoom: (factor: number) => void;
   onShowAll: () => void;
 }
 
 export const MapControls = ({
-  hidden,
+  shown,
   placing,
-  onHidden,
+  onShown,
   onPlacing,
   onZoom,
   onShowAll,
@@ -54,8 +54,8 @@ export const MapControls = ({
     <CategoryMenu
       align="start"
       side="left"
-      hidden={hidden}
-      onHidden={onHidden}
+      shown={shown}
+      onShown={onShown}
       trigger={
         <Button
           variant="outline"
