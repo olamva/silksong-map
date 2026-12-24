@@ -453,7 +453,7 @@ export const MapView = ({
               maybe={
                 !found.has(item.id) && !!item.stack && item.stack in unknown
               }
-              locked={isLocked(item, found)}
+              locked={isLocked(item, found, unknown)}
               found={found.has(item.id)}
               justFound={justFound === item.id}
               selected={selected === item.id}

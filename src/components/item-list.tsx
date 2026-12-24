@@ -52,7 +52,7 @@ export const ItemList = ({
 }: ItemListProps) => {
   const [foundBefore] = useState(found);
   const [lockedBefore] = useState(
-    () => new Set(items.filter((item) => isLocked(item, found))),
+    () => new Set(items.filter((item) => isLocked(item, found, unknown))),
   );
   if (!items.length && !markers.length)
     return (
@@ -67,7 +67,7 @@ export const ItemList = ({
       item={item}
       found={found.has(item.id)}
       maybe={!found.has(item.id) && !!item.stack && item.stack in unknown}
-      locked={isLocked(item, found)}
+      locked={isLocked(item, found, unknown)}
       selected={selected === item.id}
       action="Show on map"
       actionIcon={<MapPin />}

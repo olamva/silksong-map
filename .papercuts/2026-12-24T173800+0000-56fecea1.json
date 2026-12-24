@@ -1,0 +1,11 @@
+{
+  "id": "56fecea1",
+  "ts": "2026-12-24T17:38:00+00:00",
+  "text": "worktree:cleanup crashes when a concurrent fetch in another worktree holds the origin/main ref; rerun works",
+  "tags": [],
+  "who": "agent",
+  "model": "claude-opus-5-6",
+  "session": "2be629db",
+  "where": "/Users/olavassbotn/.t3/worktrees/silksong-map/t3-3e5a2220-e0b5486aea7fb0af",
+  "branch": ""
+}

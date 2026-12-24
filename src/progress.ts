@@ -40,8 +40,27 @@ export const withoutRivals = (items: Item[], marked: string[]) => {
   );
 };
 
-export const isLocked = ({ id, after }: Item, found: Set<string>) =>
-  !found.has(id) && after.some((needed) => !found.has(needed));
+export const crestSlots = (
+  found: Set<string>,
+  unknown: Record<string, number>,
+) => {
+  const owned = items.filter(({ id }) => found.has(id));
+  const sum = (key: "openSlots" | "lockedSlots") =>
+    owned.reduce((total, item) => total + (item[key] ?? 0), 0);
+  const lockets =
+    owned.filter(({ stack }) => stack === "memory-locket").length +
+    (unknown["memory-locket"] ?? 0);
+  return sum("openSlots") + Math.min(lockets, sum("lockedSlots"));
+};
+
+export const isLocked = (
+  { id, after, needsSlots }: Item,
+  found: Set<string>,
+  unknown: Record<string, number>,
+) =>
+  !found.has(id) &&
+  (after.some((needed) => !found.has(needed)) ||
+    (!!needsSlots && crestSlots(found, unknown) < needsSlots));
 
 export const matches = (
   { name, cat, place = "", area, hint }: Item,

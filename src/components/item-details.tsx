@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
 import { type Item, items, paysIn, rosariesIn, stacks } from "../items.ts";
-import { isLocked } from "../progress.ts";
+import { crestSlots, isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 type ItemLinkProps = Pick<ItemDetailsProps, "item" | "found" | "onShow"> & {
@@ -91,6 +91,37 @@ const Reward = ({
   );
 };
 
+const slotSources = items
+  .filter(
+    ({ openSlots, stack, dlc }) =>
+      !dlc && (openSlots || stack === "memory-locket"),
+  )
+  .toSorted((one, other) => one.act - other.act);
+
+const CrestSlots = ({
+  of = 0,
+  found,
+  unknown,
+  onShow,
+}: Pick<ItemDetailsProps, "found" | "unknown" | "onShow"> & {
+  of?: number;
+}) => {
+  const slots = Math.min(crestSlots(found, unknown), of);
+  const source =
+    slotSources.find(({ id }) => found.has(id) === (slots === of)) ??
+    slotSources[0]!;
+  return (
+    !!of && (
+      <ItemLink
+        item={source}
+        name={`Crest slots ${slots}/${of}`}
+        found={found}
+        onShow={onShow}
+      />
+    )
+  );
+};
+
 export const ItemDetails = ({
   back,
   item,
@@ -116,7 +147,7 @@ export const ItemDetails = ({
     ),
     ({ id, stack }) => stack ?? id,
   );
-  const LockIcon = isLocked(item, allFound) ? Lock : LockOpen;
+  const LockIcon = isLocked(item, allFound, unknown) ? Lock : LockOpen;
 
   return (
     <div className="relative p-4">
@@ -184,6 +215,12 @@ export const ItemDetails = ({
                 />
               );
             })}
+            <CrestSlots
+              of={item.needsSlots}
+              found={allFound}
+              unknown={unknown}
+              onShow={onShow}
+            />
             {needed.map(({ id, name, icon }) => (
               <Button
                 key={id}

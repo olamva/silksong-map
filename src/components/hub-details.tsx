@@ -26,7 +26,7 @@ export const HubDetails = ({
 }: HubDetailsProps) => {
   const [foundBefore] = useState(found);
   const rank = (item: Item) =>
-    foundBefore.has(item.id) ? 2 : Number(isLocked(item, foundBefore));
+    foundBefore.has(item.id) ? 2 : Number(isLocked(item, foundBefore, unknown));
 
   return (
     <div className="flex max-h-[60dvh] flex-col pt-4 lg:max-h-[calc(100dvh-2.5rem)]">
@@ -54,7 +54,7 @@ export const HubDetails = ({
               maybe={
                 !found.has(item.id) && !!item.stack && item.stack in unknown
               }
-              locked={isLocked(item, found)}
+              locked={isLocked(item, found, unknown)}
               action="Details"
               actionIcon={<ChevronRight />}
               onToggle={onToggle}
