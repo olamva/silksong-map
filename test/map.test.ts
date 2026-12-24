@@ -5,6 +5,7 @@ import { groupings } from "../src/groups.ts";
 import { fillHubs } from "../src/hubs.ts";
 import { categoryIds, items, stacks } from "../src/items.ts";
 import { visibleTiles } from "../src/layout.ts";
+import { pins } from "../src/pins.ts";
 import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
   gamePercent,
@@ -214,13 +215,18 @@ test("markers stay near their spots and apart when zoomed in", () => {
   });
 });
 
-test("the hubs hold every giver, wishwall and shop with 3 or more items", () => {
+test("the hubs hold every shop and each giver and wishwall with 3 or more items", () => {
   const hubs = fillHubs(items);
   const crowded = Map.groupBy(items, ({ x, y }) => `hub-${x}-${y}`);
+  const shops = new Set(
+    pins
+      .filter(([layer]) => layer === "shop")
+      .map(([, x, y]) => `hub-${x}-${y}`),
+  );
   assert.deepEqual(
     hubs.map(({ id }) => id).toSorted(),
     [...crowded]
-      .filter(([, { length }]) => length > 2)
+      .filter(([id, { length }]) => length > 2 || shops.has(id))
       .filter(([, group]) => group.every(({ cat }) => cat !== "boss"))
       .map(([id]) => id)
       .toSorted(),
