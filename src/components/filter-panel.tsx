@@ -71,7 +71,7 @@ export const FilterPanel = ({
   const changed =
     search !== "" ||
     status !== "all" ||
-    acts.length + filters.hidden.length > 0 ||
+    acts.length + filters.shown.length > 0 ||
     area !== "";
 
   return (
@@ -149,15 +149,15 @@ export const FilterPanel = ({
       </ToggleGroup>
       <div className="flex gap-2">
         <CategoryMenu
-          hidden={filters.hidden}
-          onHidden={(hidden) => set({ hidden })}
+          shown={filters.shown}
+          onShown={(shown) => set({ shown })}
           trigger={
             <Button
               variant="outline"
               className="min-w-0 flex-1 justify-between px-2.5 font-normal pointer-coarse:h-11"
               aria-label="Categories"
             >
-              <span className="truncate">{categoryLabel(filters.hidden)}</span>
+              <span className="truncate">{categoryLabel(filters.shown)}</span>
               <ChevronDown className="text-muted-foreground" aria-hidden />
             </Button>
           }

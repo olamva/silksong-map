@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { groupings } from "../src/groups.ts";
 import { fillHubs } from "../src/hubs.ts";
-import { categoryIds, items, stacks } from "../src/items.ts";
+import { type Category, items, stacks } from "../src/items.ts";
 import { visibleTiles } from "../src/layout.ts";
 import { clearZoom, placeOf, spots } from "../src/placements.ts";
 import {
@@ -14,6 +14,7 @@ import {
   noFilters,
   parseProgress,
   resolveFound,
+  shows,
   toggleFound,
 } from "../src/progress.ts";
 
@@ -174,9 +175,7 @@ test("the maximum adds what the filters show to what is found", () => {
       new Set(["compass"]),
       unknown,
     );
-  const only = (cat: string) => ({
-    hidden: categoryIds.filter((id) => id !== cat),
-  });
+  const only = (cat: Category) => ({ shown: [cat] });
   assert.equal(max({}), 107);
   assert.equal(max({ status: "found" }), 107);
   assert.equal(max(only("heart")), 4);
@@ -281,6 +280,13 @@ test("each grouping shows each item once", () => {
       assert.equal(groups.filter(({ has }) => has(item)).length, 1, item.id);
 });
 
+test("no checked category shows all, and a checked one shows only itself", () => {
+  assert.ok(shows({ shown: [] }, "tool"));
+  assert.ok(shows({ shown: [] }, "bench"));
+  assert.ok(shows({ shown: ["bench"] }, "bench"));
+  assert.ok(!shows({ shown: ["bench"] }, "tool"));
+});
+
 test("filters combine", () => {
   const ids = items
     .filter((item) =>
@@ -290,7 +296,7 @@ test("filters combine", () => {
           ...noFilters,
           status: "missing",
           acts: [3],
-          hidden: categoryIds.filter((id) => id !== "mask"),
+          shown: ["mask"],
         },
         new Set(["mask-17"]),
         " bellhart ",
