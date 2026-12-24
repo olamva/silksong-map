@@ -10,6 +10,7 @@ import {
   progressOf,
   type Save,
   type Saves,
+  type Settings,
   withProgress,
 } from "./saves.ts";
 import { read, useStored } from "./use-stored.ts";
@@ -17,6 +18,11 @@ import { read, useStored } from "./use-stored.ts";
 export type SyncStatus = "guest" | "syncing" | "synced" | "offline";
 
 const guestKey = "silksong-saves";
+const oldSettings: Pick<Settings, "act" | "percentOnly" | "hidden"> = {
+  act: read("silksong-act", 3),
+  percentOnly: read("silksong-percent-only", false),
+  hidden: read("silksong-hidden", []),
+};
 const account = document.cookie.match(/(?:^|; )account=(\w+)/)?.[1];
 
 const readGuests = (): Saves => {
@@ -33,7 +39,10 @@ const readGuests = (): Saves => {
     "silksong-filters",
     {},
   );
-  const save = withProgress({ ...createSave("Save 1"), steel, dlc }, progress);
+  const save = withProgress(
+    { ...createSave("Save 1"), ...oldSettings, steel, dlc },
+    progress,
+  );
   return { [save.id]: save };
 };
 
@@ -94,10 +103,15 @@ export const useSaves = () => {
 
   const live = useMemo(() => liveSaves(saves), [saves]);
   const blank = useMemo(() => createSave("Save 1"), [saves]);
-  const active =
-    live.find((save) => save.id === activeId) ??
-    live.toSorted((a, b) => lastUsed(b) - lastUsed(a))[0] ??
-    blank;
+  const active = useMemo(
+    () => ({
+      ...oldSettings,
+      ...(live.find((save) => save.id === activeId) ??
+        live.toSorted((a, b) => lastUsed(b) - lastUsed(a))[0] ??
+        blank),
+    }),
+    [live, activeId, blank],
+  );
 
   const edit = (change: (saves: Saves) => Saves) => {
     setSaves(change);
@@ -129,8 +143,13 @@ export const useSaves = () => {
         at: Date.now(),
       })),
     remove: (save: Save) => put(save.id, () => deleteSave(save)),
-    setOptions: (options: Partial<Pick<Save, "steel" | "dlc">>) =>
-      updateActive((save) => ({ ...save, ...options, at: Date.now() })),
+    setOptions: (options: Partial<Settings>) =>
+      updateActive((save) => ({
+        ...oldSettings,
+        ...save,
+        ...options,
+        at: Date.now(),
+      })),
     setProgress: (change: (progress: Progress) => Partial<Progress>) =>
       updateActive((save) => {
         const progress = progressOf(save);

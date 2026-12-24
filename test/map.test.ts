@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import {
-  type Address,
-  type Preferences,
-  readAddress,
-  writeAddress,
-} from "../src/address.ts";
+import { type Address, readAddress, writeAddress } from "../src/address.ts";
 import { areaIds } from "../src/areas.ts";
 import { fillHubs } from "../src/hubs.ts";
 import { items, paysIn, stacks } from "../src/items.ts";
@@ -407,9 +402,7 @@ test("a link opens only a place that exists", () => {
     assert.ok(!isPlace(id), id);
 });
 
-const stored: Preferences = { act: 1, percentOnly: true, hidden: ["bench"] };
-
-test("a link shows the same screen, whatever the browser stored", () => {
+test("a link shows the same screen", () => {
   const plain: Address = {
     act: 3,
     steel: false,
@@ -431,15 +424,17 @@ test("a link shows the same screen, whatever the browser stored", () => {
     item: "hub-1103-1152.2",
   };
   for (const address of [plain, full])
-    assert.deepEqual(readAddress(writeAddress(address), stored), address);
+    assert.deepEqual(readAddress(writeAddress(address)), address);
 });
 
-test("a URL without a valid act keeps the stored filters", () => {
-  for (const query of ["", "?place=flea", "?act=4&place=flea&hide=shop"]) {
-    const { act, percentOnly, hidden } = readAddress(query, stored);
-    assert.deepEqual({ act, percentOnly, hidden }, stored);
-  }
-  const broken = readAddress("?act=2&place=nowhere&hide=x,shop", stored);
+test("a URL without a valid act keeps the settings of the save", () => {
+  for (const query of ["", "?place=flea", "?act=4&place=flea&hide=shop"])
+    assert.deepEqual(Object.keys(readAddress(query)), [
+      "place",
+      "search",
+      "item",
+    ]);
+  const broken = readAddress("?act=2&place=nowhere&hide=x,shop");
   assert.equal(broken.place, "type");
   assert.deepEqual(broken.hidden, ["shop"]);
 });

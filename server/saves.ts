@@ -14,6 +14,9 @@ const hasStamps = (value: unknown) =>
 const isSave = (value: unknown): value is Save =>
   isObject(value) &&
   [value.id, value.name].every((field) => typeof field === "string") &&
+  ["undefined", "number"].includes(typeof value.act) &&
+  ["undefined", "boolean"].includes(typeof value.percentOnly) &&
+  Array.isArray(value.hidden ?? []) &&
   [value.steel, value.dlc].every((field) => typeof field === "boolean") &&
   [value.createdAt, value.at].every((field) => typeof field === "number") &&
   [value.found, value.counts, value.markers].every(hasStamps);
