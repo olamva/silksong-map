@@ -16,9 +16,8 @@ import { SettingsMenu } from "./components/settings-menu.tsx";
 import { fillHubs, sameSpot } from "./hubs.ts";
 import { items, stacks, steelItems } from "./items.ts";
 import type { Point } from "./layout.ts";
-import type { MapLayer } from "./pins.ts";
 import { placeOf } from "./placements.ts";
-import { type Group, inPlace, isTab, type Tab } from "./places.ts";
+import { type Group, inPlace, isTab, type Place, tabOf } from "./places.ts";
 import {
   completion,
   inGame,
@@ -29,9 +28,8 @@ import {
   withoutRivals,
 } from "./progress.ts";
 import { progressOf } from "./saves.ts";
-import { goTo, usePlace } from "./use-place.ts";
+import { useAddress } from "./use-address.ts";
 import { useSaves } from "./use-saves.ts";
-import { useStored } from "./use-stored.ts";
 import { useWideScreen } from "./use-wide-screen.ts";
 
 export const App = () => {
@@ -40,38 +38,24 @@ export const App = () => {
   const { active: save, setProgress } = saves;
   const progress = useMemo(() => progressOf(save), [save]);
   const { found: marked, counts, markers } = progress;
-  const [act, setAct] = useStored("silksong-act", 3);
-  const [hidden, setHidden] = useStored<MapLayer[]>("silksong-hidden", []);
-  const [percentOnly, setPercentOnly] = useStored(
-    "silksong-percent-only",
-    false,
+  const { address, selected, visit, go, prefer } = useAddress(
+    save,
+    saves.ready,
   );
-  const place = usePlace();
-  const [tab, setTab] = useState<Tab>("type");
+  const { act, steel, dlc, percentOnly, hidden, place, search, item } = address;
   const [sheet, setSheet] = useState<Level>("peek");
   const [peek, setPeek] = useState(112);
-  const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [showDetails, setShowDetails] = useState(false);
   const [showCounts, setShowCounts] = useState(false);
   const [showSaves, setShowSaves] = useState(false);
   const [justFound, setJustFound] = useState<string | null>(null);
   const [focus, setFocus] = useState<(Point & { id: string }) | null>(null);
 
   useEffect(() => {
-    setShowDetails(false);
     setJustFound(null);
     toast.dismiss("stack");
   }, [save.id]);
-  useEffect(() => {
-    if (isTab(place)) setTab(place);
-    setSearch("");
-  }, [place]);
 
-  const filters = useMemo(
-    () => ({ act, steel: save.steel, dlc: save.dlc }),
-    [act, save.steel, save.dlc],
-  );
+  const filters = useMemo(() => ({ act, steel, dlc }), [act, steel, dlc]);
   const all = filters.steel ? steelItems : items;
   const counted = useMemo(
     () =>
@@ -117,7 +101,6 @@ export const App = () => {
           .filter((item) => inPlace(item, place))
           .map((item) => placeOf(item.id, item));
   }, [place, act, save.id, saves.ready]);
-  const active = showDetails ? selected : null;
   const max = maxPercent(counted, act, found, unknown);
   const selectedItem = all.find((item) => item.id === selected);
   const selectedMarker = markers.find((marker) => marker.id === selected);
@@ -150,27 +133,31 @@ export const App = () => {
   };
   const show = (id: string) => {
     setJustFound(null);
-    setSelected(id);
-    setShowDetails(true);
+    go({ item: id });
+  };
+  const focusOn = (id: string | null) => {
+    const spot = [...markers, ...hubs, ...all].find((entry) => entry.id === id);
+    if (spot) setFocus({ ...spot });
   };
   const showOnMap = (id: string) => {
     show(id);
-    setFocus({
-      ...(markers.find((marker) => marker.id === id) ??
-        all.find((item) => item.id === id)!),
-    });
+    focusOn(id);
   };
-  const closeDetails = () => setShowDetails(false);
+  useEffect(() => {
+    if (saves.ready) focusOn(item);
+  }, [visit, saves.ready]);
+  const closeDetails = () => go({ item: null });
   const settle = () => setSheet((last) => (last === "full" ? "half" : last));
+  const browse = (next: Place) => go({ place: next, search: "" });
   const enter = (group: Group) => {
-    setShowDetails(false);
-    goTo(group === place ? tab : group);
+    closeDetails();
+    browse(group === place ? tabOf(place) : group);
   };
 
   const summary = (
     <SaveSummary
       name={save.name}
-      steel={save.steel}
+      steel={steel}
       percent={percent}
       total={total}
       share={share}
@@ -180,33 +167,15 @@ export const App = () => {
       <SettingsMenu
         options={filters}
         percentOnly={percentOnly}
-        onAct={setAct}
-        onPercentOnly={setPercentOnly}
-        onOptions={saves.setOptions}
+        onAct={(next) => prefer({ act: next })}
+        onPercentOnly={(on) => prefer({ percentOnly: on })}
+        onOptions={(options) => {
+          saves.setOptions(options);
+          go("steel" in options ? { steel: undefined } : { dlc: undefined });
+        }}
         onCounts={() => setShowCounts(true)}
       />
     </SaveSummary>
-  );
-  const list = (
-    <Browse
-      id={`${save.id} ${saves.ready} ${act}`}
-      act={act}
-      place={place}
-      reachable={reachable}
-      visible={visible}
-      markers={markers}
-      found={found}
-      unknown={unknown}
-      search={search}
-      selected={active}
-      onTab={goTo}
-      onEnter={enter}
-      onBack={() => goTo(tab)}
-      onSearch={setSearch}
-      onSearchFocus={() => setSheet("full")}
-      onToggle={toggle}
-      onShow={showOnMap}
-    />
   );
   const details = selectedMarker ? (
     <MarkerDetails
@@ -261,6 +230,28 @@ export const App = () => {
       </>
     )
   );
+  const active = details ? item : null;
+  const list = (
+    <Browse
+      id={`${save.id} ${saves.ready} ${act}`}
+      act={act}
+      place={place}
+      reachable={reachable}
+      visible={visible}
+      markers={markers}
+      found={found}
+      unknown={unknown}
+      search={search}
+      selected={active}
+      onTab={browse}
+      onEnter={enter}
+      onBack={() => browse(tabOf(place))}
+      onSearch={(next) => go({ search: next })}
+      onSearchFocus={() => setSheet("full")}
+      onToggle={toggle}
+      onShow={showOnMap}
+    />
+  );
   const detailsName = selectedHub?.name ?? selectedItem?.name ?? "Marker";
 
   return (
@@ -270,6 +261,18 @@ export const App = () => {
           {summary}
           {list}
         </aside>
+      )}
+      {!wide && (
+        <BrowseSheet
+          open={saves.ready}
+          level={active ? "peek" : sheet}
+          peek={peek}
+          onLevel={setSheet}
+          onPeek={setPeek}
+          header={summary}
+        >
+          {list}
+        </BrowseSheet>
       )}
       <main
         className="relative min-h-0 min-w-0 flex-1"
@@ -295,7 +298,7 @@ export const App = () => {
             settle();
             enter(group);
           }}
-          onHidden={setHidden}
+          onHidden={(next) => prefer({ hidden: next })}
           onPlace={(x, y) => {
             const id = crypto.randomUUID();
             setProgress((last) => ({
@@ -304,31 +307,20 @@ export const App = () => {
                 { id, x, y, icon: markerIcons[0]!, note: "" },
               ],
             }));
-            setHidden((last) => last.filter((layer) => layer !== "marker"));
+            if (hidden.includes("marker"))
+              prefer({ hidden: hidden.filter((layer) => layer !== "marker") });
             show(id);
           }}
         />
         <DetailsPanel
           wide={wide}
-          open={showDetails}
+          open={saves.ready && !!active}
           name={detailsName}
           onClose={closeDetails}
         >
           {details}
         </DetailsPanel>
       </main>
-      {!wide && (
-        <BrowseSheet
-          open={saves.ready}
-          level={showDetails ? "peek" : sheet}
-          peek={peek}
-          onLevel={setSheet}
-          onPeek={setPeek}
-          header={summary}
-        >
-          {list}
-        </BrowseSheet>
-      )}
       <CountsDialog
         open={showCounts}
         counted={counted}

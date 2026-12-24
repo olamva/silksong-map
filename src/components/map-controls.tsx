@@ -49,6 +49,7 @@ export const MapControls = ({
       size="icon-lg"
       className={look}
       aria-label="Show the full map"
+      title="Show the full map"
       onClick={onShowAll}
     >
       <Maximize />

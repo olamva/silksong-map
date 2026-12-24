@@ -16,7 +16,7 @@ interface SettingsMenuProps {
   percentOnly: boolean;
   onAct: (act: number) => void;
   onPercentOnly: (on: boolean) => void;
-  onOptions: (options: Omit<Filters, "act">) => void;
+  onOptions: (options: Partial<Omit<Filters, "act">>) => void;
   onCounts: () => void;
 }
 
@@ -38,12 +38,16 @@ export const SettingsMenu = ({
           <Button
             variant="ghost"
             size="icon"
-            className="-mr-2 pointer-coarse:-mr-3 pointer-coarse:size-11"
+            className="relative -mr-2 pointer-coarse:-mr-3 pointer-coarse:size-11"
             aria-label="Settings"
+            title="Settings"
           />
         }
       >
         <Settings2 />
+        {(options.act < 3 || percentOnly) && (
+          <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
+        )}
       </PopoverTrigger>
       <PopoverContent
         ref={popup}
@@ -67,7 +71,7 @@ export const SettingsMenu = ({
           <Switch
             className="ml-auto"
             checked={options.dlc}
-            onCheckedChange={(dlc) => onOptions({ steel: options.steel, dlc })}
+            onCheckedChange={(dlc) => onOptions({ dlc })}
           />
         </label>
         <label className="flex h-12 cursor-pointer items-center gap-3 rounded-md px-2 font-medium hover:bg-accent">
@@ -76,7 +80,7 @@ export const SettingsMenu = ({
           <Switch
             className="ml-auto"
             checked={options.steel}
-            onCheckedChange={(steel) => onOptions({ dlc: options.dlc, steel })}
+            onCheckedChange={(steel) => onOptions({ steel })}
           />
         </label>
         <Button

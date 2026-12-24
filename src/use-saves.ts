@@ -129,7 +129,7 @@ export const useSaves = () => {
         at: Date.now(),
       })),
     remove: (save: Save) => put(save.id, () => deleteSave(save)),
-    setOptions: (options: Pick<Save, "steel" | "dlc">) =>
+    setOptions: (options: Partial<Pick<Save, "steel" | "dlc">>) =>
       updateActive((save) => ({ ...save, ...options, at: Date.now() })),
     setProgress: (change: (progress: Progress) => Partial<Progress>) =>
       updateActive((save) => {
