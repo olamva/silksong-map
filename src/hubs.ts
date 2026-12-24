@@ -11,6 +11,8 @@ const places: [string, string, number, number][] = [
   ["Halfway Home", "wishes-learn", 1529.9, 1076.3],
   ["Alchemist Zylotol", "wishes-gather", 304, 1202.2],
   ["Greyroot", "wishes-gather", 829.5, 1110.2],
+  ["Eva", "arts-sylphsong", 765.8, 1508.4],
+  ["Shakra", "pins-shop", 707.5, 1299],
   ["Frey", "pins-shop", 1108.1, 1150.7],
   ["Jubilana", "pins-shop", 1603, 464.6],
   ["Twelfth Architect", "pins-shop", 1375.7, 768.8],
