@@ -1,10 +1,18 @@
 import { cn } from "cn";
-import { BookOpen, Check, ExternalLink, Lightbulb } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ExternalLink,
+  Lightbulb,
+  Lock,
+  LockOpen,
+} from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { areas } from "../areas.ts";
 import { type Item, items } from "../items.ts";
+import { isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 
 type ItemLinkProps = Pick<ItemDetailsProps, "item" | "found" | "onShow">;
@@ -48,6 +56,8 @@ export const ItemDetails = ({
     ({ id, gives }) => id === item.wish || gives === item.id,
   );
   const reward = items.find(({ id }) => id === item.gives);
+  const required = items.filter(({ id }) => item.after.includes(id));
+  const LockIcon = isLocked(item, allFound) ? Lock : LockOpen;
   const needed = items.filter((entry) => entry.wish === item.id);
 
   return (
@@ -73,6 +83,24 @@ export const ItemDetails = ({
           </div>
         </div>
       </div>
+      {required.length > 0 && (
+        <div className="mt-3 flex gap-2 pr-18 text-sm">
+          <span className="flex h-7 items-center gap-1.5 text-muted-foreground pointer-coarse:h-10">
+            <LockIcon className="size-4" aria-hidden />
+            Requires
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+            {required.map((entry) => (
+              <ItemLink
+                key={entry.id}
+                item={entry}
+                found={allFound}
+                onShow={onShow}
+              />
+            ))}
+          </div>
+        </div>
+      )}
       {(item.reward || reward) && (
         <div className="mt-3 flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Reward</span>

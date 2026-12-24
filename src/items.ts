@@ -34,6 +34,7 @@ export interface Item {
   area: AreaId;
   place?: string;
   act: number;
+  after: string[];
   color?: "red" | "blue" | "yellow";
   dlc?: boolean;
   steel?: boolean;
@@ -52,7 +53,15 @@ export interface Item {
   link: string;
 }
 
-export const items = data as Item[];
+const listed = data as (Omit<Item, "after"> & { after?: string[] })[];
+
+export const items: Item[] = listed.map((item) => ({
+  ...item,
+  after: listed
+    .filter(({ id, gives }) => id === item.id || gives === item.id)
+    .flatMap(({ after = [] }) => after)
+    .filter((id, index, ids) => ids.indexOf(id) === index),
+}));
 
 export const steelItems = items.map((item) => ({
   ...item,

@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { select } from "d3-selection";
 import "d3-transition";
 import { zoom, type ZoomBehavior, zoomIdentity, zoomTransform } from "d3-zoom";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { areaIds, areas, world } from "../areas.ts";
 import { type Hub, sameSpot } from "../hubs.ts";
@@ -16,7 +16,7 @@ import {
 } from "../layout.ts";
 import { layers, pins } from "../pins.ts";
 import { pinId, placeOf } from "../placements.ts";
-import { type Filters, type MapMarker, shows } from "../progress.ts";
+import { type Filters, isLocked, type MapMarker, shows } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { MapControls } from "./map-controls.tsx";
 
@@ -31,13 +31,22 @@ interface MarkerProps {
   item: Item;
   found: boolean;
   maybe: boolean;
+  locked: boolean;
   justFound: boolean;
   selected: boolean;
   onSelect: (id: string) => void;
 }
 
 const Marker = memo(
-  ({ item, found, maybe, justFound, selected, onSelect }: MarkerProps) => {
+  ({
+    item,
+    found,
+    maybe,
+    locked,
+    justFound,
+    selected,
+    onSelect,
+  }: MarkerProps) => {
     return (
       <button
         tabIndex={-1}
@@ -46,7 +55,7 @@ const Marker = memo(
         data-found={found}
         data-maybe={maybe}
         data-selected={selected}
-        aria-label={item.name}
+        aria-label={locked ? `${item.name}, locked` : item.name}
         title={item.name}
         style={placeStyle(item.id, item)}
         onClick={() => onSelect(item.id)}
@@ -61,6 +70,11 @@ const Marker = memo(
             strokeWidth={3}
             aria-hidden
           />
+        )}
+        {locked && (
+          <span className="absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full border bg-secondary text-secondary-foreground">
+            <Lock className="size-3" strokeWidth={3} aria-hidden />
+          </span>
         )}
       </button>
     );
@@ -344,6 +358,7 @@ export const MapView = ({
               maybe={
                 !found.has(item.id) && !!item.stack && item.stack in unknown
               }
+              locked={isLocked(item, found)}
               found={found.has(item.id)}
               justFound={justFound === item.id}
               selected={selected === item.id}

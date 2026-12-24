@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { areas } from "../areas.ts";
 import type { Hub } from "../hubs.ts";
+import { isLocked } from "../progress.ts";
 import { GameIcon } from "./game-icon.tsx";
 import { ItemRow } from "./item-row.tsx";
 
@@ -39,6 +40,7 @@ export const HubDetails = ({
           item={item}
           found={found.has(item.id)}
           maybe={!found.has(item.id) && !!item.stack && item.stack in unknown}
+          locked={isLocked(item, found)}
           action="Details"
           actionIcon={<ChevronRight />}
           onToggle={onToggle}
