@@ -64,7 +64,7 @@ export const ItemRow = ({
     <Button
       variant="ghost"
       size="icon"
-      className="text-muted-foreground pointer-coarse:size-11"
+      className="text-muted-foreground pointer-coarse:-mr-1.5 pointer-coarse:size-11"
       aria-label={`${action}: ${item.name}`}
       title={action}
       onClick={() => onAction(item.id)}
