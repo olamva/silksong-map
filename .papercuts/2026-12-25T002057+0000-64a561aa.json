@@ -1,0 +1,11 @@
+{
+  "id": "64a561aa",
+  "ts": "2026-12-25T00:20:57+00:00",
+  "text": "xcrun simctl list and device_list hang: CoreSimulatorService unresponsive after 16 days uptime, so no iOS check was possible",
+  "tags": [],
+  "who": "agent",
+  "model": "claude-opus-5-6",
+  "session": "375c9597",
+  "where": "/Users/olavassbotn/.t3/worktrees/silksong-map/t3-66511cbb-e61e3860cdcfe912",
+  "branch": "t3/fix-mobile-act-slider-drag"
+}
