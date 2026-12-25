@@ -98,7 +98,9 @@ export const ActToggle = ({ act, onAct }: ActToggleProps) => {
       onPointerMove={drag}
       onPointerUp={release}
       onPointerCancel={reset}
-      onPointerLeave={reset}
+      onPointerLeave={({ currentTarget, pointerId }) =>
+        currentTarget.hasPointerCapture(pointerId) || reset()
+      }
       onClickCapture={(event) =>
         event.detail && suppressClick.current && event.stopPropagation()
       }
