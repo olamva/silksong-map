@@ -131,11 +131,11 @@ export const FilterPanel = ({
             className={cn(
               "absolute inset-0 bg-(--panel) transition-[clip-path] duration-250 ease-out motion-reduce:transition-none",
               searching
-                ? "[clip-path:inset(-4px)]"
-                : "[clip-path:inset(-4px_0_-4px_100%)]",
+                ? "[clip-path:inset(0)]"
+                : "[clip-path:inset(0_0_0_100%)]",
             )}
           >
-            <InputGroup className="pointer-coarse:h-11">
+            <InputGroup className="ring-inset pointer-coarse:h-11">
               <InputGroupAddon>
                 <Search aria-hidden />
               </InputGroupAddon>

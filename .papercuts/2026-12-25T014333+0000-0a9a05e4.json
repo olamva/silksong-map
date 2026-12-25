@@ -1,0 +1,14 @@
+{
+  "id": "0a9a05e4",
+  "ts": "2026-12-25T01:43:33+00:00",
+  "text": "xcrun simctl list hangs over 2 min, so device_list returns no iOS simulators",
+  "tags": [
+    "ios",
+    "tools"
+  ],
+  "who": "agent",
+  "model": "opus-5.6",
+  "session": "4b3aca9e",
+  "where": "xcrun simctl",
+  "branch": "t3/search-outline-issue"
+}
