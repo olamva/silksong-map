@@ -38,7 +38,7 @@ export const SettingsMenu = ({
           <Button
             variant="ghost"
             size="icon"
-            className="-mr-2 pointer-coarse:-mr-3 pointer-coarse:size-11"
+            className="-mr-2 pointer-coarse:-mr-3.5 pointer-coarse:size-11"
             aria-label="Settings"
             title="Settings"
           />
