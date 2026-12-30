@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/input-group";
 import { groupName, isTab, type Place, type Tab } from "../places.ts";
 import { BackButton } from "./back-button.tsx";
-import { GameIcon } from "./game-icon.tsx";
 import { Segmented } from "./segmented.tsx";
 
 const tabs: Record<Tab, ReactNode> = {
@@ -28,39 +27,7 @@ const tabs: Record<Tab, ReactNode> = {
   ),
 };
 
-interface RosariesProps {
-  cost: number | null;
-  rewards: number | null;
-}
-
-const Rosaries = ({ cost, rewards }: RosariesProps) => {
-  if (cost === null && rewards === null) return null;
-  const both = cost !== null && rewards !== null;
-  const total =
-    cost === null ? (rewards ?? 0) : Math.max(0, cost - (rewards ?? 0));
-
-  return (
-    <p className="flex h-7 items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-      {both ? (
-        <>
-          <span>Cost {cost.toLocaleString("en")}</span>
-          <span className="ml-1.5">Rewards {rewards.toLocaleString("en")}</span>
-          <span className="ml-auto">Needed</span>
-        </>
-      ) : (
-        <span className="mr-auto">
-          {cost === null ? "Rosary rewards" : "Rosaries needed"}
-        </span>
-      )}
-      <GameIcon icon="items-rosaries" label="Rosaries" />
-      <span className="font-medium text-foreground">
-        {total.toLocaleString("en")}
-      </span>
-    </p>
-  );
-};
-
-interface FilterPanelProps extends RosariesProps {
+interface FilterPanelProps {
   place: Place;
   missing: number;
   search: string;
@@ -68,18 +35,18 @@ interface FilterPanelProps extends RosariesProps {
   onBack: () => void;
   onSearch: (search: string) => void;
   onSearchFocus: () => void;
+  children: ReactNode;
 }
 
 export const FilterPanel = ({
   place,
   missing,
-  cost,
-  rewards,
   search,
   onTab,
   onBack,
   onSearch,
   onSearchFocus,
+  children,
 }: FilterPanelProps) => {
   const [opened, setOpened] = useState<Place | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -173,7 +140,7 @@ export const FilterPanel = ({
           </div>
         </div>
       </div>
-      <Rosaries cost={cost} rewards={rewards} />
+      {children}
     </div>
   );
 };

@@ -11,7 +11,6 @@ export const categories = {
   upgrade: { name: "Kit and Pouch", icon: "items-crafting-kit" },
   oil: { name: "Needle and Pale Oil", icon: "items-pale-oil" },
   heart: { name: "Silk Hearts", icon: "pieces-silk-heart" },
-  misc: { name: "Everbloom", icon: "items-everbloom" },
   boss: { name: "Bosses", icon: "journal-lace" },
   flea: { name: "Lost Fleas", icon: "pieces-flea" },
   locket: { name: "Memory Lockets", icon: "items-memory-locket" },

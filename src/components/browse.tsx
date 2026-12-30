@@ -1,11 +1,12 @@
 import { useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { type Item, paysIn, rosariesIn } from "../items.ts";
+import type { Item } from "../items.ts";
 import { type Group, isTab, type Place, type Tab } from "../places.ts";
 import { type MapMarker, missingWithRequired } from "../progress.ts";
 import { FilterPanel } from "./filter-panel.tsx";
 import { ItemList } from "./item-list.tsx";
 import { PlaceIndex } from "./place-index.tsx";
+import { Rosaries } from "./rosaries.tsx";
 
 interface BrowseProps {
   id: string;
@@ -57,24 +58,26 @@ export const Browse = ({
       : [];
   const missing = visible.filter((item) => !found.has(item.id));
   const required = missingWithRequired(counted, visible, found);
-  const total = (rosaries: typeof rosariesIn) =>
-    [...visible, ...required].some((item) => rosaries(item, act))
-      ? required.reduce((sum, item) => sum + rosaries(item, act), 0)
-      : null;
 
   return (
     <>
       <FilterPanel
         place={place}
         missing={listed.length + missing.length}
-        cost={total(rosariesIn)}
-        rewards={total(paysIn)}
         search={search}
         onTab={onTab}
         onBack={onBack}
         onSearch={onSearch}
         onSearchFocus={onSearchFocus}
-      />
+      >
+        <Rosaries
+          key={place}
+          act={act}
+          visible={visible}
+          required={required}
+          onShow={onShow}
+        />
+      </FilterPanel>
       <div
         key={place}
         className="flex min-h-0 flex-1 animate-in flex-col duration-200 fade-in-50 motion-reduce:animate-none"
